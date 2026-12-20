@@ -4,10 +4,7 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
 import gsap from "gsap"
 import type { VideoReel } from "@/data/exhibition"
 import type { PastEventPainting } from "@/data/pastEventPaintings"
-import {
-  createPlasterWallTexture,
-  createRunnerRugTexture,
-} from "@/lib/webgl/indianDoorAssets"
+import { createRunnerRugTexture } from "@/lib/webgl/indianDoorAssets"
 import {
   createBlankPortraitCanvasTexture,
   createCobblestoneFloorTextures,
@@ -115,13 +112,20 @@ export function SanctuaryCanvas({
     const container = containerRef.current
     if (!container) return
 
+    const isMobile = window.matchMedia("(max-width: 768px), (pointer: coarse)").matches
+    const maxPixelRatio = isMobile ? 1.5 : 2
+    const getResponsiveFov = (w: number, h: number) => {
+      const aspect = w / Math.max(1, h)
+      return aspect < 0.72 ? 58 : aspect < 1.0 ? 50 : 44
+    }
+
     const scene = new THREE.Scene()
     const fogColor = new THREE.Color("#d5e3d2")
     scene.background = fogColor
     scene.fog = new THREE.FogExp2("#d5e3d2", 0.013)
 
     const camera = new THREE.PerspectiveCamera(
-      44,
+      getResponsiveFov(container.clientWidth, container.clientHeight),
       container.clientWidth / Math.max(1, container.clientHeight),
       0.1,
       110
@@ -129,15 +133,15 @@ export function SanctuaryCanvas({
     camera.position.set(0, 2.28, 7.1)
 
     const renderer = new THREE.WebGLRenderer({
-      antialias: true,
+      antialias: !isMobile,
       powerPreference: "high-performance",
       alpha: false,
     })
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, maxPixelRatio))
     renderer.setSize(container.clientWidth, container.clientHeight)
     renderer.toneMapping = THREE.ACESFilmicToneMapping
     renderer.toneMappingExposure = 1.08
-    renderer.shadowMap.enabled = true
+    renderer.shadowMap.enabled = !isMobile
     renderer.shadowMap.type = THREE.PCFSoftShadowMap
     container.appendChild(renderer.domElement)
 
@@ -155,8 +159,8 @@ export function SanctuaryCanvas({
 
     const entrySunLight = new THREE.DirectionalLight("#ffd399", 0.1)
     entrySunLight.position.set(-2.4, 7.2, 6.8)
-    entrySunLight.castShadow = true
-    entrySunLight.shadow.mapSize.set(1024, 1024)
+    entrySunLight.castShadow = !isMobile
+    entrySunLight.shadow.mapSize.set(isMobile ? 512 : 1024, isMobile ? 512 : 1024)
     entrySunLight.shadow.camera.near = 1
     entrySunLight.shadow.camera.far = 26
     entrySunLight.shadow.bias = -0.0005
@@ -164,7 +168,7 @@ export function SanctuaryCanvas({
 
     const lanternLight = new THREE.PointLight("#d35c23", 16, 0, 5.45)
     lanternLight.position.set(2.85, 3.7, 0.95)
-    lanternLight.castShadow = true
+    lanternLight.castShadow = !isMobile
     lanternLight.shadow.bias = -0.001
     scene.add(lanternLight)
 
@@ -190,12 +194,10 @@ export function SanctuaryCanvas({
     scene.add(burnLight)
 
     // Textures & Photorealistic PBR Materials
-    const { map: plasterMap, bumpMap: plasterBump } = createPlasterWallTexture()
     const rugTexture = createRunnerRugTexture()
     const leftDoorTex = loadPhotoDoorLeafTextures("left")
     const rightDoorTex = loadPhotoDoorLeafTextures("right")
     const stoneWallTex = createMedievalStoneTextures(6, 2)
-    const pillarStoneTex = createMedievalStoneTextures(1.2, 2.2)
     const cobbleTex = createCobblestoneFloorTextures(3, 14)
     const paperWallTex = createPaperWallTexture()
     const textureLoader = new THREE.TextureLoader()
@@ -225,7 +227,7 @@ export function SanctuaryCanvas({
       height?: THREE.Texture<HTMLImageElement, THREE.TextureEventMap>
     ) {
       const textures = [colour, normal, roughness, ao, height]
-      textures[0].colorSpace = THREE.SRGBColorSpace
+      colour.colorSpace = THREE.SRGBColorSpace
 
       textures.forEach((texture) => {
         if (!texture) return
@@ -402,7 +404,9 @@ export function SanctuaryCanvas({
     sill.position.set(0, 0.04, 0.06)
     gateGroup.add(archHeader, leftJamb, rightJamb, topJamb, sill)
 
-    const monetGarden = createMonetGarden()
+    const monetGarden = createMonetGarden({
+      reflectorSize: isMobile ? 256 : 512,
+    })
 
     const buildPhotorealDoorLeaf = (
       side: "left" | "right",
@@ -674,6 +678,7 @@ export function SanctuaryCanvas({
     const procTexture = new THREE.CanvasTexture(procCanvas)
     procTexture.colorSpace = THREE.SRGBColorSpace
     const PROCEDURAL_DURATION = 24.0
+    const REEL_LOCK_SCROLL = 0.65
 
     let usingProcedural = false
     let videoReady = false
@@ -681,6 +686,7 @@ export function SanctuaryCanvas({
     let loadTimeoutId: number | null = null
     let triedFallbackUrl = false
     let loadedReel: VideoReel = activeReel
+    let reelFinished = false
 
     const screenUniforms = {
       uTexture: { value: videoTexture as THREE.Texture },
@@ -710,7 +716,12 @@ export function SanctuaryCanvas({
       uTime: { value: 0 },
       uBurn: { value: 0 },
     }
-    const paperGeo = new THREE.PlaneGeometry(7.6, 7.8, 48, 36)
+    const paperGeo = new THREE.PlaneGeometry(
+      7.6,
+      7.8,
+      isMobile ? 24 : 48,
+      isMobile ? 18 : 36
+    )
     const paperMat = new THREE.ShaderMaterial({
       uniforms: paperUniforms,
       vertexShader: burningPaperVertexShader,
@@ -761,7 +772,7 @@ export function SanctuaryCanvas({
 
 
     // 7. Floating Warm Embers & Dust Motes
-    const particleCount = 380
+    const particleCount = isMobile ? 160 : 360
     const particlePos = new Float32Array(particleCount * 3)
     const particleScales = new Float32Array(particleCount)
     const particlePhases = new Float32Array(particleCount)
@@ -779,7 +790,7 @@ export function SanctuaryCanvas({
 
     const particleUniforms = {
       uTime: { value: 0 },
-      uPixelRatio: { value: Math.min(window.devicePixelRatio, 2) },
+      uPixelRatio: { value: Math.min(window.devicePixelRatio, maxPixelRatio) },
       uColor: { value: new THREE.Color("#f5aa4c") },
     }
     const particleMat = new THREE.ShaderMaterial({
@@ -843,6 +854,7 @@ export function SanctuaryCanvas({
       usingProcedural = false
       videoReady = false
       triedFallbackUrl = false
+      reelFinished = false
       screenUniforms.uAccentColor.value.set(reel.accentHex)
       screenUniforms.uTexture.value = videoTexture
       emitTelemetry(0)
@@ -1016,23 +1028,34 @@ export function SanctuaryCanvas({
 
     const pointer = { x: 0, y: 0, smoothX: 0, smoothY: 0 }
     const handlePointerMove = (e: PointerEvent) => {
+      if (isMobile) return
       pointer.x = (e.clientX / window.innerWidth - 0.5) * 2
       pointer.y = (e.clientY / window.innerHeight - 0.5) * 2
     }
-    window.addEventListener("pointermove", handlePointerMove, { passive: true })
+    if (!isMobile) {
+      window.addEventListener("pointermove", handlePointerMove, { passive: true })
+    }
 
     const handleResize = () => {
       if (!container) return
       const w = container.clientWidth
       const h = Math.max(1, container.clientHeight)
       camera.aspect = w / h
+      camera.fov = getResponsiveFov(w, h)
       camera.updateProjectionMatrix()
       renderer.setSize(w, h)
-      const pr = Math.min(window.devicePixelRatio, 2)
+      const pr = Math.min(window.devicePixelRatio, maxPixelRatio)
       renderer.setPixelRatio(pr)
       particleUniforms.uPixelRatio.value = pr
     }
     window.addEventListener("resize", handleResize)
+
+    let isTabVisible = !document.hidden
+    const handleVisibilityChange = () => {
+      isTabVisible = !document.hidden
+      if (isTabVisible) clock.getDelta()
+    }
+    document.addEventListener("visibilitychange", handleVisibilityChange)
 
     const clock = new THREE.Clock()
     let smoothedScroll = 0
@@ -1049,6 +1072,7 @@ export function SanctuaryCanvas({
 
     const animate = () => {
       rafId = window.requestAnimationFrame(animate)
+      if (!isTabVisible) return
       const delta = Math.min(clock.getDelta(), 0.05)
       const elapsed = clock.getElapsedTime()
 
@@ -1097,13 +1121,16 @@ export function SanctuaryCanvas({
             smoothedFilm = Math.max(0, Math.min(1, norm))
             callbacksRef.current.onAutoPlayProgress(smoothedFilm)
             if (videoEl.ended || norm >= 0.996) {
+              reelFinished = true
               videoEl.currentTime = 0
               void videoEl.play().catch(() => {})
             }
           } else {
-            proceduralTime =
-              (proceduralTime + delta * playbackRateRef.current) %
-              PROCEDURAL_DURATION
+            const nextProc = proceduralTime + delta * playbackRateRef.current
+            if (nextProc >= PROCEDURAL_DURATION) {
+              reelFinished = true
+            }
+            proceduralTime = nextProc % PROCEDURAL_DURATION
             smoothedFilm = proceduralTime / PROCEDURAL_DURATION
             callbacksRef.current.onAutoPlayProgress(smoothedFilm)
           }
@@ -1141,7 +1168,12 @@ export function SanctuaryCanvas({
           videoTexture.needsUpdate = true
         }
 
-        smoothedScroll += (scrollProgressRef.current - smoothedScroll) * 0.1
+        const isLockedAtReel = isAutoPlayingRef.current && !reelFinished
+        const targetScroll = isLockedAtReel
+          ? Math.min(scrollProgressRef.current, REEL_LOCK_SCROLL)
+          : scrollProgressRef.current
+
+        smoothedScroll += (targetScroll - smoothedScroll) * 0.1
 
         // Visible immediately on entering the alley, ramps to full reveal by 0.22, fades before the Paper Wall (0.66..0.76)
         const fadeIn = THREE.MathUtils.lerp(
@@ -1230,6 +1262,7 @@ export function SanctuaryCanvas({
       activeTimeline?.kill()
       window.removeEventListener("pointermove", handlePointerMove)
       window.removeEventListener("resize", handleResize)
+      document.removeEventListener("visibilitychange", handleVisibilityChange)
       videoEl.removeEventListener("loadedmetadata", markVideoReady)
       videoEl.removeEventListener("canplay", markVideoReady)
       videoEl.removeEventListener("error", handleVideoError)
@@ -1239,9 +1272,18 @@ export function SanctuaryCanvas({
       monetGarden.dispose()
       videoTexture.dispose()
       procTexture.dispose()
-      plasterMap.dispose()
-      plasterBump.dispose()
       rugTexture.dispose()
+      wallTextColour.dispose()
+      wallTextNormal.dispose()
+      wallTextRoughness.dispose()
+      GatewallTextColour.dispose()
+      GatewallTextNormal.dispose()
+      GatewallTextRoughness.dispose()
+      pillarBaseColor.dispose()
+      pillarNormal.dispose()
+      pillarRoughness.dispose()
+      pillarAmbientOcclusion.dispose()
+      pillarHeight.dispose()
       leftDoorTex.map.dispose()
       leftDoorTex.bumpMap.dispose()
       leftDoorTex.roughnessMap.dispose()
@@ -1251,9 +1293,6 @@ export function SanctuaryCanvas({
       stoneWallTex.map.dispose()
       stoneWallTex.bumpMap.dispose()
       stoneWallTex.roughnessMap.dispose()
-      pillarStoneTex.map.dispose()
-      pillarStoneTex.bumpMap.dispose()
-      pillarStoneTex.roughnessMap.dispose()
       cobbleTex.map.dispose()
       cobbleTex.bumpMap.dispose()
       cobbleTex.roughnessMap.dispose()
@@ -1308,7 +1347,7 @@ export function SanctuaryCanvas({
   return (
     <div
       ref={containerRef}
-      className="fixed inset-0 z-0 h-screen w-screen overflow-hidden bg-[#0e0906]"
+      className="fixed inset-0 z-0 h-lvh  bg-[#0e0906]"
       aria-label="Interactive WebGL Photorealistic Gate & Medieval Sanctuary Alley"
     />
   )

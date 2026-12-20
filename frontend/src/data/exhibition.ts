@@ -461,7 +461,7 @@ export const VIDEO_REELS: VideoReel[] = [
     title: "Enyugma Aftermovie Reel",
     subtitle: "Chapter I — Courtyard & Lights",
     location: "Medieval Alley Projection",
-    url: "https://lorem.video/720p",
+    url: "https://res.cloudinary.com/dgvb5dthj/video/upload/v1797804470/Something_massive_is_loading_at_IIIT_Bhagalpur..._Mark_your_calendars._The_vibe_is_about_to_sh.mp4",
     fallbackUrl:
       "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4",
     accentHex: "#e8a849",

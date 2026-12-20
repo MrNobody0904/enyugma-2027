@@ -1,4 +1,4 @@
-import {lazy, Suspense,  useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react"
 import Lenis from "lenis"
 import { VIDEO_REELS, type VideoReel, FEST_EVENTS } from "@/data/exhibition"
 import {
@@ -20,7 +20,6 @@ const SanctuaryCanvas = lazy(() =>
   }))
 )
 
-
 import { GateOverlay } from "@/components/GateOverlay"
 import { AlleyIntroTexts } from "@/components/AlleyIntroTexts"
 import { VideoPlaybackHUD } from "@/components/VideoPlaybackHUD"
@@ -30,6 +29,7 @@ import {
   type FramedEventPoster,
 } from "@/components/eventpage"
 import { TooltipProvider } from "@/components/ui/tooltip"
+import { TeamPage } from "./components/teampage"
 
 const PLAYBACK_RATES = [0.5, 1, 1.5]
 const FILM_SCROLL_START = 0.12
@@ -56,6 +56,7 @@ function toScrollProgress(filmProgress: number): number {
 export function App() {
   const [gatePhase, setGatePhase] = useState<GatePhase>("closed")
   const [showEventPage, setShowEventPage] = useState(false)
+  const [showTeamPage, setShowTeamPage] = useState(false)
   const [isLoaderMounted, setIsLoaderMounted] = useState(true)
   const [loadingProgress, setLoadingProgress] = useState(0)
   const [forceReady, setForceReady] = useState(false)
@@ -145,9 +146,11 @@ export function App() {
   }, [])
 
   useEffect(() => {
-    if (gatePhase !== "entered" || showEventPage) {
-      document.documentElement.style.overflow = showEventPage ? "" : "hidden"
-      document.body.style.overflow = showEventPage ? "" : "hidden"
+    if (gatePhase !== "entered" || showEventPage || showTeamPage) {
+      document.documentElement.style.overflow =
+        showEventPage || showTeamPage ? "" : "hidden"
+      document.body.style.overflow =
+        showEventPage || showTeamPage ? "" : "hidden"
       window.scrollTo(0, 0)
       scrollProgressRef.current = 0
       filmProgressRef.current = 0
@@ -212,10 +215,11 @@ export function App() {
       lenis.destroy()
       lenisRef.current = null
     }
-  }, [gatePhase, showEventPage])
+  }, [gatePhase, showEventPage, showTeamPage])
 
   const handleEnter = useCallback(async (withSound: boolean) => {
     setShowEventPage(false)
+    setShowTeamPage(false)
     setIsMuted(!withSound)
     setGatePhase("opening")
     if (audioRef.current) {
@@ -304,8 +308,23 @@ export function App() {
     }
   }, [])
 
+  const handleOpenEvents = useCallback(() => {
+    setIsAutoPlaying(false)
+    setCinemaFocus(false)
+    setShowTeamPage(false)
+    setShowEventPage(true)
+  }, [])
+
+  const handleOpenTeam = useCallback(() => {
+    setIsAutoPlaying(false)
+    setCinemaFocus(false)
+    setShowEventPage(false)
+    setShowTeamPage(true)
+  }, [])
+
   const handleReturnToGate = useCallback(() => {
     setShowEventPage(false)
+    setShowTeamPage(false)
     setIsAutoPlaying(false)
     setCinemaFocus(false)
     scrollProgressRef.current = 0
@@ -322,6 +341,17 @@ export function App() {
     })
   }, [])
 
+  if (showTeamPage) {
+    return (
+      <main className="min-h-[100svh] w-full bg-[#050403] animate-in fade-in duration-700">
+        <TeamPage
+          onReturnToGate={handleReturnToGate}
+          onOpenEvents={handleOpenEvents}
+        />
+      </main>
+    )
+  }
+
   if (showEventPage) {
     return (
       <main className="min-h-[100svh] w-full bg-[#050403] animate-in fade-in duration-700">
@@ -335,7 +365,7 @@ export function App() {
 
   return (
     <TooltipProvider>
-      <div className="relative min-h-screen bg-[#0e0906] text-stone-100">
+      <div className="relative min-h-[100svh] bg-[#0e0906] text-stone-100">
         {isLoaderMounted && (
           <SanctuaryPreloader
             progress={effectiveProgress}
@@ -383,6 +413,8 @@ export function App() {
           isMuted={isMuted}
           onEnter={handleEnter}
           onToggleSound={handleToggleSound}
+          onOpenEvents={handleOpenEvents}
+          onOpenTeam={handleOpenTeam}
         />
 
         <AlleyIntroTexts
@@ -400,7 +432,7 @@ export function App() {
           />
         )}
 
-        <VideoPlaybackHUD
+        {/* <VideoPlaybackHUD
           visible={gatePhase === "entered"}
           scrollProgress={scrollProgress}
           filmProgress={filmProgress}
@@ -434,7 +466,7 @@ export function App() {
             scrollToNormalized(FILM_SCROLL_START, false)
           }}
           onReturnToGate={handleReturnToGate}
-        />
+        /> */}
       </div>
     </TooltipProvider>
   )

@@ -77,7 +77,7 @@ export function SanctuaryPreloader({
 
           <div className="absolute bottom-[10%] left-[calc(100%+0.5rem)] hidden max-w-[140px] text-left font-sans text-[10px] leading-[1.4] tracking-[0.06em] text-[#9c8a6f]/80 md:block">
             <p className="font-medium text-[#c9b491]/90">{statusLabel}</p>
-            <p className="mt-0.5 text-[#7c6a51]">Techno-Cultural Sanctuary</p>
+            <p className="mt-0.5 text-[#7c6a51]">Techno-Cultural Fest</p>
           </div>
         </div>
 
@@ -94,7 +94,7 @@ export function SanctuaryPreloader({
       </main>
 
       <footer className="relative z-10 mx-auto w-full max-w-4xl text-center font-sans text-[9px] leading-relaxed tracking-[0.18em] text-[#7c6a51]/60 uppercase">
-        <p>Annual Exhibition · Built for High-Performance & Immersive Display</p>
+        <p>Annual Fest · A sanctum of Creativity and Innovation</p>
       </footer>
     </div>
   )

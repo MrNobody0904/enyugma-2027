@@ -65,7 +65,12 @@ function LiquidText({
 
   useEffect(() => {
     if (!active) return
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
+    if (
+      window.matchMedia("(prefers-reduced-motion: reduce), (pointer: coarse)")
+        .matches
+    ) {
+      return
+    }
 
     let rafId = 0
     const maxOffset = Math.max(3, strength * 0.5)
@@ -257,7 +262,7 @@ export function AlleyIntroTexts({
   return (
     <>
       {/* Persistent Top Utility Bar */}
-      <header className="pointer-events-none font-unitext fixed inset-x-0 top-0 z-20 mx-auto flex w-full max-w-7xl items-center justify-between px-6 pt-5 md:px-10 md:pt-7">
+      <header className="pointer-events-none font-unitext fixed inset-x-0 top-0 z-20 mx-auto flex w-full max-w-7xl items-center justify-between px-4 pt-4 sm:px-6 sm:pt-5 md:px-10 md:pt-7">
         <div className="pointer-events-auto flex items-center gap-3">
           <span className="font-heading text-[13px] font-semibold tracking-[0.26em] text-amber-300 uppercase">
             {FEST_DETAILS.name}
@@ -314,7 +319,7 @@ export function AlleyIntroTexts({
             opacity: introOpacity,
             transform: `translate3d(0, ${-introDrift}px, 0) scale(${introScale})`,
           }}
-          className="pointer-events-none fixed inset-0 z-20 flex flex-col items-center justify-center px-6 text-center will-change-transform"
+          className="pointer-events-none fixed inset-0 z-20 flex flex-col items-center justify-center px-4 text-center will-change-transform sm:px-6"
         >
           {/* Soft radial scrim to preserve contrast over variable 3D backgrounds */}
           <div
@@ -324,16 +329,16 @@ export function AlleyIntroTexts({
 
           <div className="pointer-events-auto relative flex max-w-3xl flex-col items-center">
             {/* Level 1: Eyebrow metadata */}
-            <div className="flex items-center gap-3.5">
-              <span aria-hidden="true" className="h-px w-8 bg-amber-300/45 sm:w-10" />
-              <p className="text-[11px] font-medium font-unitext tracking-[0.3em] text-amber-300/90 uppercase">
+            <div className="flex items-center gap-2.5 sm:gap-3.5">
+              <span aria-hidden="true" className="hidden h-px w-6 bg-amber-300/45 sm:block sm:w-10" />
+              <p className="font-unitext text-[10px] font-medium tracking-[0.2em] text-amber-300/90 uppercase sm:text-[11px] sm:tracking-[0.3em]">
                 {FEST_DETAILS.institution} · Annual Techno-Cultural Fest
               </p>
-              <span aria-hidden="true" className="h-px w-8 bg-amber-300/45 sm:w-10" />
+              <span aria-hidden="true" className="hidden h-px w-6 bg-amber-300/45 sm:block sm:w-10" />
             </div>
 
             {/* Level 2: Display wordmark */}
-            <h1 className="mt-5 cursor-default font-heading text-[clamp(3.5rem,9vw,6.25rem)] leading-[0.94] font-bold tracking-[0.12em] uppercase drop-shadow-[0_12px_36px_rgba(0,0,0,0.75)]">
+            <h1 className="mt-4 cursor-default font-heading text-[clamp(2.6rem,11vw,6.25rem)] leading-[0.94] font-bold tracking-[0.12em] uppercase drop-shadow-[0_12px_36px_rgba(0,0,0,0.75)] sm:mt-5">
               <LiquidText
                 active={showIntro}
                 text={FEST_DETAILS.name}
@@ -344,7 +349,7 @@ export function AlleyIntroTexts({
             </h1>
 
             {/* Level 3: Editorial lead */}
-            <p className="mt-5 max-w-xl font-unitext text-xl leading-snug font-normal tracking-[0.01em] text-stone-100 sm:text-2xl">
+            <p className="mt-4 max-w-xl font-unitext text-base leading-snug font-normal tracking-[0.01em] text-stone-100 sm:mt-5 sm:text-2xl">
               {FEST_DETAILS.tagline}
             </p>
 
@@ -354,16 +359,16 @@ export function AlleyIntroTexts({
             </p> */}
 
             {/* Level 5: Structured key metrics */}
-            <dl className="mt-9 font-unitext inline-grid auto-cols-fr grid-flow-col divide-x divide-white/12 rounded-2xl border border-white/12 bg-stone-950/60 shadow-[0_20px_48px_rgba(0,0,0,0.55)] backdrop-blur-md">
+            <dl className="mt-6 font-unitext inline-grid w-full max-w-md auto-cols-fr grid-flow-col divide-x divide-white/12 rounded-2xl border border-white/12 bg-stone-950/60 shadow-[0_20px_48px_rgba(0,0,0,0.55)] backdrop-blur-md sm:mt-9 sm:w-auto sm:max-w-none">
               {FEST_DETAILS.stats.map((stat) => (
                 <div
                   key={stat.label}
-                  className="flex flex-col-reverse items-center justify-center px-5 py-3.5 sm:px-7 sm:py-4"
+                  className="flex flex-col-reverse items-center justify-center px-2.5 py-2.5 sm:px-7 sm:py-4"
                 >
-                  <dt className="mt-1 text-[10px] font-medium tracking-[0.2em] whitespace-nowrap text-stone-400 uppercase">
+                  <dt className="mt-1 text-[9px] font-medium tracking-[0.14em] text-stone-400 uppercase sm:text-[10px] sm:tracking-[0.2em] sm:whitespace-nowrap">
                     {stat.label}
                   </dt>
-                  <dd className="font-heading text-xl leading-none font-semibold tracking-[0.02em] text-amber-200 tabular-nums sm:text-2xl">
+                  <dd className="font-heading text-base leading-none font-semibold tracking-[0.02em] text-amber-200 tabular-nums sm:text-2xl">
                     {stat.value}
                   </dd>
                 </div>

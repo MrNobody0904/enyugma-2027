@@ -51,13 +51,13 @@ function isTbd(value?: string): boolean {
   return v === "" || v === "TBD" || v === "TBA" || v.includes("TBD")
 }
 
-function getScheduleText(item: FramedEventPoster): string {
-  const markTbd = isTbd(item.displayMark)
-  const tickTbd = isTbd(item.tickLabel)
-  if (markTbd && tickTbd) return "TBD"
-  if (!markTbd && !tickTbd) return `${item.displayMark} · ${item.tickLabel}`
-  return markTbd ? item.tickLabel! : item.displayMark!
-}
+// function getScheduleText(item: FramedEventPoster): string {
+//   const markTbd = isTbd(item.displayMark)
+//   const tickTbd = isTbd(item.tickLabel)
+//   if (markTbd && tickTbd) return "TBD"
+//   if (!markTbd && !tickTbd) return `${item.displayMark} · ${item.tickLabel}`
+//   return markTbd ? item.tickLabel! : item.displayMark!
+// }
 
 export function EventPosterCarousel({
   events,
@@ -89,10 +89,10 @@ export function EventPosterCarousel({
 
   const safeIndex = Math.min(activeIndex, count - 1)
   const current = events[safeIndex]
-  const currentDisplayMark = isTbd(current.displayMark)
-    ? "TBD"
-    : current.displayMark!
-  const currentSchedule = getScheduleText(current)
+  // const currentDisplayMark = isTbd(current.displayMark)
+  //   ? "TBD"
+  //   : current.displayMark!
+  // const currentSchedule = getScheduleText(current)
 
   const goTo = (next: number) => {
     const clamped = Math.max(0, Math.min(count - 1, next))
@@ -158,8 +158,8 @@ export function EventPosterCarousel({
     goTo(dx < 0 ? safeIndex + 1 : safeIndex - 1)
   }
 
-  const spreadPx = isCompact ? 132 : 235
-  const stackStepPx = isCompact ? 34 : 58
+  const spreadPx = isCompact ? 175 : 235
+  const stackStepPx = isCompact ? 38 : 58
 
   return (
     <section
@@ -168,17 +168,17 @@ export function EventPosterCarousel({
       onKeyDown={handleKeyDown}
       aria-roledescription="carousel"
       aria-label="Event poster gallery"
-      className="relative flex h-[100svh] max-h-[100svh] w-full flex-col justify-between overflow-hidden bg-[#050403] px-5 py-4 text-[#e7dcc1] outline-none select-none focus-visible:ring-1 focus-visible:ring-[#c9ad74]/50 sm:px-10 sm:py-6"
+      className="relative flex h-[100svh] max-h-[100svh] w-full flex-col justify-between overflow-hidden bg-[#050403] px-3 py-2.5 text-[#e7dcc1] outline-none select-none focus-visible:ring-1 focus-visible:ring-[#c9ad74]/50 sm:px-10 sm:py-6"
     >
       {/* Top Editorial Header */}
-      <header className="relative z-10 mx-auto flex h-[112px] w-full max-w-6xl shrink-0 items-start justify-between gap-4 overflow-hidden sm:h-[96px]">
+      <header className="relative z-10 mx-auto flex min-h-[76px] w-full max-w-6xl shrink-0 items-start justify-between gap-2 overflow-hidden sm:h-[96px] sm:gap-4">
         <div className="flex min-w-0 flex-1 flex-col gap-1 sm:flex-row sm:items-start sm:gap-8">
-          <div className="shrink-0 font-serif text-[clamp(2.5rem,6.5vw,5.25rem)] leading-[0.88] font-normal tracking-[-0.02em] text-[#e7dcc1] tabular-nums">
-            {currentDisplayMark}
+          <div className="shrink-0 font-serif text-[clamp(2rem,6.5vw,5.25rem)] leading-[0.88] font-normal tracking-[-0.02em] text-[#e7dcc1] tabular-nums">
+            Event:
           </div>
 
           <div className="min-w-0 flex-1 sm:pt-1">
-            <h2 className="truncate font-heading text-lg leading-tight font-medium tracking-[0.14em] text-[#e7dcc1] uppercase sm:text-2xl">
+            <h2 className="truncate font-heading text-base leading-tight font-medium tracking-[0.12em] text-[#e7dcc1] uppercase sm:text-2xl sm:tracking-[0.14em]">
               {current.title}
             </h2>
             <div className="mt-1.5 space-y-0.5 text-[11px] leading-snug tracking-[0.04em] text-[#b4a78a] sm:text-xs">
@@ -191,12 +191,12 @@ export function EventPosterCarousel({
           </div>
         </div>
 
-        <div className="flex shrink-0 flex-col items-end gap-2 pt-1">
+        <div className="flex shrink-0 flex-col items-end gap-2 pt-0.5 sm:pt-1">
           {onReturnToGate && (
             <button
               type="button"
               onClick={onReturnToGate}
-              className="cursor-pointer border border-[#e7dcc1]/20 px-2.5 py-1 font-mono text-[10px] tracking-[0.14em] text-[#f07d48] uppercase transition-colors hover:border-[#e7dcc1]/55 hover:text-[#e7dcc1]"
+              className="min-h-8 cursor-pointer border border-[#e7dcc1]/20 px-3 py-1.5 font-mono text-[10px] tracking-[0.14em] text-[#f07d48] uppercase transition-colors hover:border-[#e7dcc1]/55 hover:text-[#e7dcc1]"
             >
               Return to Gate
             </button>
@@ -218,7 +218,7 @@ export function EventPosterCarousel({
           dragStartXRef.current = null
           draggedRef.current = false
         }}
-        className="relative mx-auto my-2 flex min-h-0 w-full max-w-6xl flex-1 touch-pan-y items-center justify-center"
+        className="relative mx-auto my-2 flex min-h-0 w-full max-w-6xl flex-1 touch-pan-y items-center justify-center overflow-hidden"
         style={{ perspective: isCompact ? "820px" : "1150px" }}
       >
         {events.map((item, idx) => {
@@ -262,7 +262,7 @@ export function EventPosterCarousel({
                 opacity,
                 transform: `translate3d(${translateX}px, 0, 0) rotateY(${rotateY}deg) scale(${scale})`,
               }}
-              className={`absolute aspect-[3/4] h-[88%] max-h-[360px] w-auto max-w-[74vw] cursor-pointer overflow-hidden border-[8px] p-1.5 transition-[transform,opacity] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none sm:border-[11px] sm:p-2 ${FRAME_STYLES[tone]}`}
+              className={`absolute aspect-[3/4] h-[94%] max-h-[460px] w-auto max-w-[78vw] cursor-pointer overflow-hidden border-[6px] p-1 transition-[transform,opacity] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none sm:h-[90%] sm:max-h-[440px] sm:max-w-none sm:border-[11px] sm:p-2 ${FRAME_STYLES[tone]}`}
             >
               <img
                 src={item.posterUrl}
@@ -283,27 +283,32 @@ export function EventPosterCarousel({
         })}
       </div>
 
+
       {/* Bottom Area: Event Details + Timeline Tick Ruler */}
-      <div className="relative z-10 mx-auto w-full max-w-6xl shrink-0">
+      <div className="relative z-10  mx-auto w-full max-w-6xl shrink-0">
         <div
           role="region"
           aria-label={`${current.title} details`}
-          className="mb-2 flex h-31.5 flex-col justify-between gap-2 overflow-hidden border-t border-b border-[#e7dcc1]/18 bg-[#0b0907] px-4 py-2.5 sm:h-[96px] sm:flex-row sm:items-center sm:justify-between sm:gap-8 sm:px-5"
+          className="mb-1.5 flex min-h-[84px] flex-col justify-between gap-1.5 overflow-hidden border-t border-b border-[#e7dcc1]/18 bg-[#0b0907] px-3 py-2 sm:mb-2 sm:h-[96px] sm:min-h-0 sm:flex-row sm:items-center sm:justify-between sm:gap-8 sm:px-5 sm:py-2.5"
         >
-          <div className="min-w-0 flex-1 overflow-hidden">
-            <div className="flex flex-wrap items-baseline gap-x-4 gap-y-0.5 truncate">
+          <div className="min-w-0 flex-1  overflow-hidden">
+            <div className="flex flex-wrap flex-col  items-baseline gap-x-4 gap-y-0.5 truncate">
               <h3 className="font-heading text-sm font-medium tracking-[0.14em] text-[#e7dcc1] uppercase">
                 {current.title}
               </h3>
-              <span className="font-mono text-[11px] tracking-[0.06em] text-[#e7dcc1]/80 tabular-nums">
+              {/* <span className="font-mono text-[11px] tracking-[0.06em] text-[#e7dcc1]/80 tabular-nums">
                 Date & Time: {currentSchedule}
-              </span>
+              </span> */}
+              
+              
               <span className="font-mono text-[11px] tracking-[0.06em] text-[#c9ad74] tabular-nums">
                 Prize Pool: {current.prizePool}
               </span>
               <span className="font-mono text-[11px] tracking-[0.06em] text-[#b4a78a] tabular-nums">
                 Duration: {current.duration}
               </span>
+              
+
             </div>
             <p className="mt-1 line-clamp-2 max-w-[68ch] text-xs leading-relaxed text-[#b4a78a]">
               {current.description}
@@ -318,7 +323,6 @@ export function EventPosterCarousel({
             Close
           </button>
         </div>
-
 
         <nav aria-label="Event timeline" className="pt-1 pb-0.5">
           <div className="relative flex h-11 items-end border-t border-[#e7dcc1]/18">
@@ -358,7 +362,7 @@ export function EventPosterCarousel({
                           : "hidden text-[#8d8169] sm:inline"
                     }`}
                   >
-                    {itemTick}
+                    {/* {itemTick} */}
                   </span>
                 </button>
               )

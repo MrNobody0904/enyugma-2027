@@ -63,7 +63,10 @@ export interface MonetGardenHandle {
   dispose: () => void
 }
 
-export function createMonetGarden(): MonetGardenHandle {
+export function createMonetGarden(options?: {
+  reflectorSize?: number
+}): MonetGardenHandle {
+  const reflectorSize = options?.reflectorSize ?? 512
   const root = new THREE.Group()
   root.name = "monet-garden"
 
@@ -175,8 +178,8 @@ export function createMonetGarden(): MonetGardenHandle {
 
   const water = new Reflector(waterGeo, {
     clipBias: 0.003,
-    textureWidth: 512,
-    textureHeight: 512,
+    textureWidth: reflectorSize,
+    textureHeight: reflectorSize,
     shader: waterShader,
   })
   const waterMat = water.material as THREE.ShaderMaterial
