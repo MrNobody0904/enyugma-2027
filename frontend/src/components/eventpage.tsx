@@ -2,10 +2,10 @@ import { useEffect, useRef, useState } from "react"
 
 export interface FramedEventPoster {
   id: string
-  /** Large left display marker, e.g. "DAY 1", "2027", or "18:00" */
-  displayMark: string
-  /** Short label on the bottom ruler tick */
-  tickLabel: string
+  /** Large left display marker, e.g. "DAY 1", "TBD", or "18:00" */
+  displayMark?: string
+  /** Short label on the bottom ruler tick (e.g. "TBD" or "10:00") */
+  tickLabel?: string
   title: string
   /** Up to 3 concise metadata lines under the title */
   meta: [string, string?, string?]
@@ -45,6 +45,20 @@ function padCounter(n: number): string {
   return String(n).padStart(4, "0")
 }
 
+function isTbd(value?: string): boolean {
+  if (!value) return true
+  const v = value.trim().toUpperCase()
+  return v === "" || v === "TBD" || v === "TBA" || v.includes("TBD")
+}
+
+function getScheduleText(item: FramedEventPoster): string {
+  const markTbd = isTbd(item.displayMark)
+  const tickTbd = isTbd(item.tickLabel)
+  if (markTbd && tickTbd) return "TBD"
+  if (!markTbd && !tickTbd) return `${item.displayMark} · ${item.tickLabel}`
+  return markTbd ? item.tickLabel! : item.displayMark!
+}
+
 export function EventPosterCarousel({
   events,
   initialIndex = 0,
@@ -75,6 +89,10 @@ export function EventPosterCarousel({
 
   const safeIndex = Math.min(activeIndex, count - 1)
   const current = events[safeIndex]
+  const currentDisplayMark = isTbd(current.displayMark)
+    ? "TBD"
+    : current.displayMark!
+  const currentSchedule = getScheduleText(current)
 
   const goTo = (next: number) => {
     const clamped = Math.max(0, Math.min(count - 1, next))
@@ -153,19 +171,21 @@ export function EventPosterCarousel({
       className="relative flex h-[100svh] max-h-[100svh] w-full flex-col justify-between overflow-hidden bg-[#050403] px-5 py-4 text-[#e7dcc1] outline-none select-none focus-visible:ring-1 focus-visible:ring-[#c9ad74]/50 sm:px-10 sm:py-6"
     >
       {/* Top Editorial Header */}
-      <header className="relative z-10 mx-auto flex w-full max-w-6xl shrink-0 items-start justify-between gap-4">
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-baseline sm:gap-8">
-          <div className="font-serif text-[clamp(2.5rem,6.5vw,5.25rem)] leading-[0.88] font-normal tracking-[-0.02em] text-[#e7dcc1] tabular-nums">
-            {current.displayMark}
+      <header className="relative z-10 mx-auto flex h-[112px] w-full max-w-6xl shrink-0 items-start justify-between gap-4 overflow-hidden sm:h-[96px]">
+        <div className="flex min-w-0 flex-1 flex-col gap-1 sm:flex-row sm:items-start sm:gap-8">
+          <div className="shrink-0 font-serif text-[clamp(2.5rem,6.5vw,5.25rem)] leading-[0.88] font-normal tracking-[-0.02em] text-[#e7dcc1] tabular-nums">
+            {currentDisplayMark}
           </div>
 
-          <div className="max-w-xs sm:pt-1">
-            <h2 className="font-heading text-lg leading-tight font-medium tracking-[0.14em] text-[#e7dcc1] uppercase sm:text-2xl">
+          <div className="min-w-0 flex-1 sm:pt-1">
+            <h2 className="truncate font-heading text-lg leading-tight font-medium tracking-[0.14em] text-[#e7dcc1] uppercase sm:text-2xl">
               {current.title}
             </h2>
             <div className="mt-1.5 space-y-0.5 text-[11px] leading-snug tracking-[0.04em] text-[#b4a78a] sm:text-xs">
               {current.meta.filter(Boolean).map((line, i) => (
-                <p key={i}>{line}</p>
+                <p key={i} className="truncate">
+                  {line}
+                </p>
               ))}
             </div>
           </div>
@@ -189,7 +209,7 @@ export function EventPosterCarousel({
         </div>
       </header>
 
-      {/* Angled Painting Frame Stage (flexes to fit remaining viewport height) */}
+      {/* Angled Painting Frame Stage */}
       <div
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
@@ -268,13 +288,16 @@ export function EventPosterCarousel({
         <div
           role="region"
           aria-label={`${current.title} details`}
-          className="mb-2 flex flex-col gap-2 border-t border-b border-[#e7dcc1]/18 bg-[#0b0907] px-4 py-2.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-8 sm:px-5"
+          className="mb-2 flex h-31.5 flex-col justify-between gap-2 overflow-hidden border-t border-b border-[#e7dcc1]/18 bg-[#0b0907] px-4 py-2.5 sm:h-[96px] sm:flex-row sm:items-center sm:justify-between sm:gap-8 sm:px-5"
         >
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+          <div className="min-w-0 flex-1 overflow-hidden">
+            <div className="flex flex-wrap items-baseline gap-x-4 gap-y-0.5 truncate">
               <h3 className="font-heading text-sm font-medium tracking-[0.14em] text-[#e7dcc1] uppercase">
                 {current.title}
               </h3>
+              <span className="font-mono text-[11px] tracking-[0.06em] text-[#e7dcc1]/80 tabular-nums">
+                Date & Time: {currentSchedule}
+              </span>
               <span className="font-mono text-[11px] tracking-[0.06em] text-[#c9ad74] tabular-nums">
                 Prize Pool: {current.prizePool}
               </span>
@@ -296,16 +319,20 @@ export function EventPosterCarousel({
           </button>
         </div>
 
+
         <nav aria-label="Event timeline" className="pt-1 pb-0.5">
           <div className="relative flex h-11 items-end border-t border-[#e7dcc1]/18">
             {events.map((item, idx) => {
               const isActive = idx === safeIndex
+              const itemTick = isTbd(item.tickLabel) ? "TBD" : item.tickLabel!
+              const itemIsTbd = isTbd(item.tickLabel)
+
               return (
                 <button
                   key={item.id}
                   type="button"
                   onClick={() => goTo(idx)}
-                  aria-label={`Jump to ${item.title} (${item.tickLabel})`}
+                  aria-label={`Jump to ${item.title} (${itemTick})`}
                   aria-current={isActive ? "step" : undefined}
                   className="group relative flex h-full flex-1 cursor-pointer flex-col items-center justify-end focus:outline-none"
                 >
@@ -326,10 +353,12 @@ export function EventPosterCarousel({
                     className={`mt-1 font-mono text-[10px] tracking-[0.06em] whitespace-nowrap tabular-nums ${
                       isActive
                         ? "text-[#e7dcc1]"
-                        : "hidden text-[#8d8169] sm:inline"
+                        : itemIsTbd
+                          ? "hidden"
+                          : "hidden text-[#8d8169] sm:inline"
                     }`}
                   >
-                    {item.tickLabel}
+                    {itemTick}
                   </span>
                 </button>
               )

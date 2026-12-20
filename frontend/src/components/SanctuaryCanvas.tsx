@@ -208,14 +208,23 @@ export function SanctuaryCanvas({
     const GatewallTextColour = textureLoader.load("textures/gate_wall_colour.jpg")
     const GatewallTextRoughness = textureLoader.load("textures/gate_wall_roughness.jpg")
 
+    const pillarBaseColor = textureLoader.load("textures/Flagstone_Floor_001_basecolor.png")
+    const pillarNormal = textureLoader.load("textures/Flagstone_Floor_001_normal.png")
+    const pillarRoughness = textureLoader.load("textures/Flagstone_Floor_001_roughness.png")
+    const pillarAmbientOcclusion = textureLoader.load("textures/Flagstone_Floor_001_ambientOcclusion.png")
+    const pillarHeight = textureLoader.load("textures/Flagstone_Floor_001_height.png")
+
+
     function setupWallTextures(
       colour: THREE.Texture<HTMLImageElement, THREE.TextureEventMap>,
       normal: THREE.Texture<HTMLImageElement, THREE.TextureEventMap>,
       roughness: THREE.Texture<HTMLImageElement, THREE.TextureEventMap>,
       repeatX = 10,
-      repeatY = 5
+      repeatY = 5,
+      ao?: THREE.Texture<HTMLImageElement, THREE.TextureEventMap>,
+      height?: THREE.Texture<HTMLImageElement, THREE.TextureEventMap>
     ) {
-      const textures = [colour, normal, roughness]
+      const textures = [colour, normal, roughness, ao, height]
       textures[0].colorSpace = THREE.SRGBColorSpace
 
       textures.forEach((texture) => {
@@ -226,34 +235,68 @@ export function SanctuaryCanvas({
         texture.needsUpdate = true
       })
 
-      return { colour, normal, roughness }
+      return { colour, normal, roughness, ao, height }
     }
+
 
     const wallTextures = setupWallTextures(
       wallTextColour,
       wallTextNormal,
       wallTextRoughness,
-      10,
-      5
+      3,
+      3
     )
 
     const gateWallTextures = setupWallTextures(
       GatewallTextColour,
       GatewallTextNormal,
       GatewallTextRoughness,
-      5,
-      2
+      1,
+      1
     )
 
-    const plasterMat = new THREE.MeshStandardMaterial({
-      map: gateWallTextures.colour,
-      normalMap: gateWallTextures.normal,
-      roughnessMap: gateWallTextures.roughness,
-      roughness: 0.86,
-      metalness: 0.04,
-    })
+    
+    const pillarTextures = setupWallTextures(
+        pillarBaseColor,
+        pillarNormal,
+        pillarRoughness,
+        10,
+        5,
+        pillarAmbientOcclusion,
+        pillarHeight
+      )
 
-    const stoneWallMat = new THREE.MeshStandardMaterial({
+    // const plasterMat = new THREE.MeshStandardMaterial({
+    //   map: gateWallTextures.colour,
+    //   normalMap: gateWallTextures.normal,
+    //   roughnessMap: gateWallTextures.roughness,
+    //   roughness: 0.86,
+    //   metalness: 0.04,
+    // })
+
+    // const stoneWallMat = new THREE.MeshStandardMaterial({
+    //   map: wallTextures.colour,
+    //   color: 0xffffff,
+    //   normalMap: wallTextures.normal,
+    //   bumpMap: stoneWallTex.bumpMap,
+    //   bumpScale: 0.07,
+    //   roughnessMap: wallTextures.roughness,
+    //   roughness: 0.88,
+    //   metalness: 0.06,
+    // })
+    // const pillarMat = new THREE.MeshStandardMaterial({
+    //   map: pillarTextures.colour,
+    //   color: 0xffffff,
+    //   normalMap: pillarTextures.normal,
+    //   aoMap: pillarTextures.ao,
+    //   displacementMap: pillarTextures.height,
+    //   displacementScale: 0.05,
+    //   roughnessMap: pillarTextures.roughness,
+    //   roughness: 0.88,
+    //   metalness: 0.06,
+    // })
+
+    const plasterMat = new THREE.MeshStandardMaterial({
       map: wallTextures.colour,
       color: 0xffffff,
       normalMap: wallTextures.normal,
@@ -264,7 +307,27 @@ export function SanctuaryCanvas({
       metalness: 0.06,
     })
 
-    const pillarMat = plasterMat
+  const stoneWallMat = new THREE.MeshStandardMaterial({
+      map: pillarTextures.colour,
+      color: 0xffffff,
+      normalMap: pillarTextures.normal,
+      aoMap: pillarTextures.ao,
+      displacementMap: pillarTextures.height,
+      displacementScale: 0.05,
+      roughnessMap: pillarTextures.roughness,
+      roughness: 0.88,
+      metalness: 0.06,
+    })
+
+    const pillarMat =  new THREE.MeshStandardMaterial({
+      map: gateWallTextures.colour,
+      normalMap: gateWallTextures.normal,
+      roughnessMap: gateWallTextures.roughness,
+      roughness: 0.86,
+      metalness: 0.04,
+    })
+
+
 
     const cobbleMat = new THREE.MeshStandardMaterial({
       map: cobbleTex.map,
@@ -665,6 +728,37 @@ export function SanctuaryCanvas({
     )
     finalArchFrame.position.set(0, 5.75, -31.6)
     scene.add(finalArchFrame)
+        // Recessed dark stone end wall tucked seamlessly inside the existing alley (ends at z = -35.5)
+    const backWallGeo = new THREE.PlaneGeometry(9.4, 7.6)
+    // Match brick horizontal scale to the 36-unit alley walls (9.4 / 36 ≈ 0.26)
+    const backUv = backWallGeo.attributes.uv
+    for (let i = 0; i < backUv.count; i++) {
+      backUv.setX(i, backUv.getX(i) * 0.26)
+    }
+
+    const backWallMat = new THREE.MeshStandardMaterial({
+      map: wallTextures.colour,
+      normalMap: wallTextures.normal,
+      roughnessMap: wallTextures.roughness,
+      color: "#3b2c20",     // Deep warm stone tint
+      roughness: 0.94,
+      metalness: 0.04,
+      envMapIntensity: 0.0, // Kills the grey RoomEnvironment wash
+      fog: false,           // Kills the sage #d5e3d2 fog tint
+    })
+
+    const backWall = new THREE.Mesh(backWallGeo, backWallMat)
+    backWall.position.set(0, 3.8, -35.2)
+    backWall.receiveShadow = true
+    scene.add(backWall)
+
+    // Real soft-edged warm spotlight tucked just behind the paper wall (z = -31.6)
+    const sanctumSpot = new THREE.SpotLight("#d99a4e", 32, 10, Math.PI / 3.8, 1, 2)
+    sanctumSpot.position.set(0, 5.4, -31.8)
+    sanctumSpot.target.position.set(0, 2.5, -35.2)
+    scene.add(sanctumSpot)
+    scene.add(sanctumSpot.target)
+
 
     // 7. Floating Warm Embers & Dust Motes
     const particleCount = 380
@@ -960,7 +1054,7 @@ export function SanctuaryCanvas({
 
       pointer.smoothX += (pointer.x - pointer.smoothX) * 0.05
       pointer.smoothY += (pointer.y - pointer.smoothY) * 0.05
-
+      
       // Warm torch & lantern flicker
       lanternLight.intensity =
         15.5 + Math.sin(elapsed * 5.2) * 0.85 + Math.cos(elapsed * 8.7) * 0.45
@@ -978,6 +1072,9 @@ export function SanctuaryCanvas({
       paperUniforms.uTime.value = elapsed
 
       const phase = gatePhaseRef.current
+
+      monetGarden.update(elapsed)
+      monetGarden.setWaterVisible(phase !== "closed")
 
       if (phase === "entered") {
         if (seekRequestRef.current !== null) {
@@ -1161,6 +1258,8 @@ export function SanctuaryCanvas({
       cobbleTex.bumpMap.dispose()
       cobbleTex.roughnessMap.dispose()
       paperWallTex.dispose()
+      backWallGeo.dispose()
+      backWallMat.dispose()
       blankTextures.forEach((t) => t.dispose())
       loadedDynamicTextures.forEach((t) => t.dispose())
       screenGeometry.dispose()

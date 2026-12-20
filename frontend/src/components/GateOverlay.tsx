@@ -3,6 +3,7 @@ import { ArrowRight, Volume2, VolumeX } from "lucide-react"
 // import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import type { GatePhase } from "@/components/SanctuaryCanvas"
+import { Link } from "react-router-dom"
 
 interface GateOverlayProps {
   gatePhase: GatePhase
