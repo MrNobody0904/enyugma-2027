@@ -22,7 +22,7 @@ const SanctuaryCanvas = lazy(() =>
 
 import { GateOverlay } from "@/components/GateOverlay"
 import { AlleyIntroTexts } from "@/components/AlleyIntroTexts"
-import { VideoPlaybackHUD } from "@/components/VideoPlaybackHUD"
+// import { VideoPlaybackHUD } from "@/components/VideoPlaybackHUD"
 import { SanctuaryPreloader } from "@/components/SanctuaryLoader"
 import {
   EventPosterCarousel,
@@ -31,7 +31,7 @@ import {
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { TeamPage } from "./components/teampage"
 
-const PLAYBACK_RATES = [0.5, 1, 1.5]
+// const PLAYBACK_RATES = [0.5, 1, 1.5]
 const FILM_SCROLL_START = 0.12
 const FILM_SCROLL_END = 0.76
 const PAPER_BURN_END = 0.96
@@ -61,11 +61,11 @@ export function App() {
   const [loadingProgress, setLoadingProgress] = useState(0)
   const [forceReady, setForceReady] = useState(false)
   const [scrollProgress, setScrollProgress] = useState(0)
-  const [filmProgress, setFilmProgress] = useState(0)
-  const [activeReel, setActiveReel] = useState<VideoReel>(VIDEO_REELS[0])
+  const [, setFilmProgress] = useState(0)
+  const [activeReel] = useState<VideoReel>(VIDEO_REELS[0])
   const [paintings] = useState<PastEventPainting[]>(PAST_EVENT_PAINTINGS)
   const [isAutoPlaying, setIsAutoPlaying] = useState(false)
-  const [playbackRate, setPlaybackRate] = useState(1)
+  const [playbackRate] = useState(1)
   const [isMuted, setIsMuted] = useState(true)
   const [cinemaFocus, setCinemaFocus] = useState(false)
   const [telemetry, setTelemetry] = useState<VideoTelemetry>({
@@ -74,6 +74,8 @@ export function App() {
     isReady: false,
     usingProceduralFallback: false,
   })
+  
+
 
   const scrollProgressRef = useRef(0)
   const filmProgressRef = useRef(0)
@@ -96,7 +98,6 @@ export function App() {
   // Advance progress asynchronously up to 90% while scene & video warm up
   useEffect(() => {
     if (!isLoaderMounted || sceneReady) return
-
     const tickId = window.setInterval(() => {
       setLoadingProgress((prev) => {
         if (prev >= 90) return prev
@@ -249,41 +250,7 @@ export function App() {
     setFilmProgress(0)
   }, [])
 
-  const scrollToNormalized = useCallback(
-    (normalizedScroll: number, immediate = false) => {
-      const clampedScroll = Math.max(0, Math.min(1, normalizedScroll))
-      const nextFilm = toFilmProgress(clampedScroll)
-      scrollProgressRef.current = clampedScroll
-      filmProgressRef.current = nextFilm
-      setScrollProgress(clampedScroll)
-      setFilmProgress(nextFilm)
-      seekRequestRef.current = nextFilm
-      audioRef.current?.updateScrollDepth(clampedScroll)
 
-      const maxScroll =
-        document.documentElement.scrollHeight - window.innerHeight
-      if (maxScroll > 0) {
-        const targetY = clampedScroll * maxScroll
-        if (lenisRef.current) {
-          lenisRef.current.scrollTo(targetY, { immediate })
-        } else {
-          window.scrollTo({
-            top: targetY,
-            behavior: immediate ? "auto" : "smooth",
-          })
-        }
-      }
-    },
-    []
-  )
-
-  const handleScrubFilm = useCallback(
-    (normalizedFilm: number) => {
-      setIsAutoPlaying(false)
-      scrollToNormalized(toScrollProgress(normalizedFilm), true)
-    },
-    [scrollToNormalized]
-  )
 
   const handleAutoPlayProgress = useCallback((normalizedFilm: number) => {
     const clampedFilm = Math.max(0, Math.min(1, normalizedFilm))
@@ -334,12 +301,6 @@ export function App() {
     setGatePhase("closed")
   }, [])
 
-  const handleCyclePlaybackRate = useCallback(() => {
-    setPlaybackRate((prev) => {
-      const idx = PLAYBACK_RATES.indexOf(prev)
-      return PLAYBACK_RATES[(idx + 1) % PLAYBACK_RATES.length]
-    })
-  }, [])
 
   if (showTeamPage) {
     return (

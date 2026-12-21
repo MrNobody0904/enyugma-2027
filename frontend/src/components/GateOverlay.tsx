@@ -153,7 +153,7 @@ export function GateOverlay({
       >
         <div className="flex min-w-0 items-center gap-3">
           <span className="inline-block truncate font-heading text-xs leading-normal font-semibold tracking-[0.22em] text-amber-300 uppercase drop-shadow-[0_1px_8px_rgba(0,0,0,0.7)] sm:text-[13px]">
-            EN<span className="font-kashi relative align-baseline font-bold">युग</span>MA
+            EN<span className="font-kash relative align-baseline font-bold">युग</span>MA
           </span>
           <span className="hidden h-3 w-px bg-amber-200/30 sm:inline-block" />
           <span className="hidden text-[10px] leading-none tracking-[0.22em] text-stone-200/80 uppercase drop-shadow-[0_1px_8px_rgba(0,0,0,0.7)] md:inline">
@@ -170,47 +170,35 @@ export function GateOverlay({
             onClick={onToggleSound}
             aria-label={isMuted ? "Turn audio on" : "Turn audio off"}
             aria-pressed={!isMuted}
-            className="group relative flex cursor-pointer items-center gap-1.5 py-1 leading-none font-extrabold tracking-[0.2em] text-amber-200 uppercase drop-shadow-[0_1px_8px_rgba(0,0,0,0.7)] transition-colors hover:text-amber-600"
+            className="group relative flex cursor-pointer items-center gap-2 rounded-full border border-amber-200/20 bg-black/25 px-4 py-2 text-sm leading-none font-bold tracking-[0.18em] text-amber-200 uppercase shadow-[0_4px_20px_rgba(0,0,0,0.35)] backdrop-blur-md transition-all duration-300 ease-out hover:border-amber-400/50 hover:bg-amber-950/40 hover:text-amber-100 hover:shadow-[0_0_16px_rgba(251,191,36,0.25)] active:scale-95"
           >
             {isMuted ? (
               <>
-                <VolumeX className="size-4.5 text-lg text-amber-200 transition-colors group-hover:text-amber-600" />
+                <VolumeX className="size-4 text-amber-200/90 transition-colors duration-300 group-hover:text-amber-300" />
                 <span className="hidden sm:inline">Audio Off</span>
               </>
             ) : (
               <>
-                <Volume2 className="size-3.5 text-amber-200 group-hover:text-amber-600" />
+                <Volume2 className="size-4 text-amber-300 transition-colors duration-300 group-hover:text-amber-200" />
                 <span className="hidden sm:inline">Audio On</span>
               </>
             )}
-            <span
-              aria-hidden="true"
-              className="absolute bottom-0 left-0 h-px w-full origin-left scale-x-0 bg-amber-600 transition-transform duration-300 ease-out group-hover:scale-x-100"
-            />
           </button>
 
           <button
             type="button"
             onClick={onOpenTeam}
-            className="group relative flex cursor-pointer items-center py-1 text-lg leading-none font-extrabold tracking-[0.2em] text-amber-200 uppercase drop-shadow-[0_1px_8px_rgba(0,0,0,0.7)] transition-colors hover:text-amber-600"
+            className="group relative flex cursor-pointer items-center rounded-full border border-amber-200/20 bg-black/25 px-5 py-2 text-sm leading-none font-bold tracking-[0.18em] text-amber-200 uppercase shadow-[0_4px_20px_rgba(0,0,0,0.35)] backdrop-blur-md transition-all duration-300 ease-out hover:border-amber-400/50 hover:bg-amber-950/40 hover:text-amber-100 hover:shadow-[0_0_16px_rgba(251,191,36,0.25)] active:scale-95"
           >
             Team
-            <span
-              aria-hidden="true"
-              className="absolute bottom-0 left-0 h-px w-full origin-left scale-x-0 bg-amber-600 transition-transform duration-300 ease-out group-hover:scale-x-100"
-            />
           </button>
 
           <button
             type="button"
             onClick={onOpenEvents}
-            className="group relative flex cursor-pointer items-center py-1 text-lg leading-none font-extrabold tracking-[0.2em] text-amber-200 uppercase drop-shadow-[0_1px_8px_rgba(0,0,0,0.7)] transition-colors hover:text-amber-600"
+            className="group relative flex cursor-pointer items-center rounded-full border border-amber-200/20 bg-black/25 px-5 py-2 text-sm leading-none font-bold tracking-[0.18em] text-amber-200 uppercase shadow-[0_4px_20px_rgba(0,0,0,0.35)] backdrop-blur-md transition-all duration-300 ease-out hover:border-amber-400/50 hover:bg-amber-950/40 hover:text-amber-100 hover:shadow-[0_0_16px_rgba(251,191,36,0.25)] active:scale-95"
           >
             Events
-            <span
-              aria-hidden="true"
-              className="absolute bottom-0 left-0 h-px w-full origin-left scale-x-0 bg-amber-600 transition-transform duration-300 ease-out group-hover:scale-x-100"
-            />
           </button>
         </nav>
       </header>

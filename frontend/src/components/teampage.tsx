@@ -3,7 +3,7 @@ import { ArrowLeft, Code2,  Mail } from "lucide-react"
 
 export type TeamDepartment =
   | "Core"
-  | "Tech"
+  | "Technical"
   | "Design"
   | "Cultural"
   | "PR & Ops"
@@ -40,7 +40,7 @@ const FRAME_STYLES: Record<NonNullable<TeamMember["frameTone"]>, string> = {
 const DEPARTMENTS: Array<"All" | TeamDepartment> = [
   "All",
   "Core",
-  "Tech",
+  "Technical",
   "Design",
   "Cultural",
   "PR & Ops",
@@ -49,84 +49,36 @@ const DEPARTMENTS: Array<"All" | TeamDepartment> = [
 const DEFAULT_MEMBERS: TeamMember[] = [
   {
     id: "1",
-    name: "Aarav Sharma",
-    role: "Festival Coordinator",
+    name: "Param Preet Singh",
+    role: "Fest Coordinator",
     department: "Core",
     photoUrl:
-      "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=640&q=80",
+      "https://res.cloudinary.com/dgvb5dthj/image/upload/v1797883376/parampreet_singh.jpg",
     frameTone: "gold",
-    socials: { email: "mailto:team@enyugma.in", linkedin: "#", github: "#" },
+    socials: { email: "mailto:param.230102042@iiitbh.ac.in", linkedin: "https://www.linkedin.com/in/parampreet-singh-252782298", github: "#" },
   },
   {
     id: "2",
-    name: "Ananya Verma",
-    role: "Co-Coordinator",
-    department: "Core",
+    name: "Yug Sharma",
+    role: "General Secretary of Technical Board",
+    department: "Technical",
     photoUrl:
-      "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=640&q=80",
+      "https://res.cloudinary.com/dgvb5dthj/image/upload/v1797883375/yug.jpg",
     frameTone: "bronze",
-    socials: { email: "mailto:team@enyugma.in", linkedin: "#" },
+    socials: { email: "mailto:gs.technical@iiitbh.ac.in", linkedin: "https://www.linkedin.com/in/yug-s-538a8a321/" },
   },
   {
     id: "3",
-    name: "Rohan Mehta",
-    role: "Web & WebGL Lead",
-    department: "Tech",
-    photoUrl:
-      "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=640&q=80",
-    frameTone: "walnut",
-    socials: { email: "mailto:team@enyugma.in", linkedin: "#", github: "#" },
-  },
-  {
-    id: "4",
-    name: "Priya Nair",
-    role: "Creative & UI Lead",
-    department: "Design",
-    photoUrl:
-      "https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=640&q=80",
-    frameTone: "gold",
-    socials: { email: "mailto:team@enyugma.in", linkedin: "#" },
-  },
-  {
-    id: "5",
-    name: "Kabir Singh",
-    role: "Stage & Cultural Head",
+    name: "Suyash Shukla",
+    role: "General Secretary of Cultural Board",
     department: "Cultural",
     photoUrl:
-      "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=640&q=80",
+      "https://res.cloudinary.com/dgvb5dthj/image/upload/v1797883376/suyash.jpg",
+
     frameTone: "bronze",
-    socials: { email: "mailto:team@enyugma.in", linkedin: "#" },
+    socials: { email: "mailto:suyash.240103112@iiitbh.ac.in", linkedin: "https://www.linkedin.com/in/thesuyashist", github: "#" },
   },
-  {
-    id: "6",
-    name: "Meera Iyer",
-    role: "Sponsorship & PR Lead",
-    department: "PR & Ops",
-    photoUrl:
-      "https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=640&q=80",
-    frameTone: "walnut",
-    socials: { email: "mailto:team@enyugma.in", linkedin: "#" },
-  },
-  {
-    id: "7",
-    name: "Dev Patel",
-    role: "Frontend Developer",
-    department: "Tech",
-    photoUrl:
-      "https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?auto=format&fit=crop&w=640&q=80",
-    frameTone: "gold",
-    socials: { email: "mailto:team@enyugma.in", github: "#" },
-  },
-  {
-    id: "8",
-    name: "Sanya Kapoor",
-    role: "Brand & Visual Designer",
-    department: "Design",
-    photoUrl:
-      "https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=640&q=80",
-    frameTone: "bronze",
-    socials: { email: "mailto:team@enyugma.in", linkedin: "#" },
-  },
+
 ]
 
 export function TeamPage({
@@ -170,11 +122,14 @@ export function TeamPage({
             )}
 
             <span className="inline-flex shrink-0 items-center font-heading text-xs leading-none font-semibold tracking-[0.22em] text-amber-300 uppercase sm:text-[13px]">
+             <div>
               <span>EN</span>
-              <span className="font-kashi translate-y-[0.08em] px-[0.04em] text-[1.15em] leading-none font-bold">
+              <span className="font-kash translate-y-[0.08em] px-[0.04em] text-[1.15em] leading-none font-bold">
                 युग
               </span>
               <span>MA</span>
+             </div>
+ 
             </span>
           </div>
 
@@ -221,7 +176,7 @@ export function TeamPage({
           </h1>
           <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-[#b4a78a] sm:text-base">
             The builders, designers, curators, and storytellers behind the
-            haveli threshold.
+            Fest.
           </p>
         </section>
 
