@@ -153,7 +153,7 @@ export function GateOverlay({
       >
         <div className="flex min-w-0 items-center gap-3">
           <span className="inline-block truncate font-heading text-xs leading-normal font-semibold tracking-[0.22em] text-amber-300 uppercase drop-shadow-[0_1px_8px_rgba(0,0,0,0.7)] sm:text-[13px]">
-            EN<span className="font-kash relative align-baseline font-bold">युग</span>MA
+            <img className="h-10" src="/assets/enyugma-title.svg"/>
           </span>
           <span className="hidden h-3 w-px bg-amber-200/30 sm:inline-block" />
           <span className="hidden text-[10px] leading-none tracking-[0.22em] text-stone-200/80 uppercase drop-shadow-[0_1px_8px_rgba(0,0,0,0.7)] md:inline">
@@ -215,8 +215,8 @@ export function GateOverlay({
           </p> */}
 
           <h1 className="mt-2 font-heading text-3xl font-bold tracking-[0.14em] uppercase sm:text-5xl">
-            <span className="bg-linear-to-b from-amber-400 via-amber-600 to-amber-900 bg-clip-text text-transparent drop-shadow-[0_4px_24px_rgba(245,158,11,0.3)]">
-              EN<span className="font-kashi font-bold">युग</span>MA
+            <span className="bg-linear-to-b from-amber-400 flex justify-center via-amber-600 to-amber-900 bg-clip-text text-transparent drop-shadow-[0_4px_24px_rgba(245,158,11,0.3)]">
+              <img className="h-32" src="/assets/enyugma-title.svg"/>
             </span>
           </h1>
 
