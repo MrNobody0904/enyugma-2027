@@ -427,13 +427,13 @@ export const FEST_DETAILS = {
   name: "ENYUGMA",
   edition: "EDITION III · 2027",
   institution: "IIIT BHAGALPUR",
-  tagline: "Where Heritage Corridors Meet Algorithmic Futures",
+  tagline: "Where heritage corridors meet algorithmic futures",
   summary:
     "Three nocturnal days of flagship hackathons, autonomous robotics, indie soundstages, and cultural showcases inside an atmospheric sanctuary.",
   stats: [
-    { label: "Events & Arenas", value: "30+" },
-    { label: "Campus Footfall", value: "15K+" },
-    { label: "Nonstop Hours", value: "72" },
+    { label: "events and arenas", value: "30+" },
+    { label: "people on campus", value: "15K+" },
+    { label: "nonstop hours", value: "72" },
   ],
   tracks: [
     {

@@ -88,12 +88,12 @@ export function App() {
   const effectiveProgress = sceneReady ? 100 : loadingProgress
   const statusLabel =
     effectiveProgress < 35
-      ? "Preparing Haveli Threshold"
+      ? "Hanging the marigolds"
       : effectiveProgress < 75
-        ? "Assembling Sanctuary Alley"
+        ? "Painting the corridor"
         : effectiveProgress < 100
-          ? "Buffering Exhibition Reel"
-          : "Sanctuary Ready"
+          ? "Loading the film"
+          : "The doors are ready"
 
   // Advance progress asynchronously up to 90% while scene & video warm up
   useEffect(() => {
@@ -304,7 +304,7 @@ export function App() {
 
   if (showTeamPage) {
     return (
-      <main className="min-h-[100svh] w-full bg-[#050403] animate-in fade-in duration-700">
+      <main className="min-h-[100svh] w-full bg-katha-deep animate-in fade-in duration-700">
         <TeamPage
           onReturnToGate={handleReturnToGate}
           onOpenEvents={handleOpenEvents}
@@ -315,10 +315,11 @@ export function App() {
 
   if (showEventPage) {
     return (
-      <main className="min-h-[100svh] w-full bg-[#050403] animate-in fade-in duration-700">
+      <main className="min-h-[100svh] w-full bg-katha-deep animate-in fade-in duration-700">
         <EventPosterCarousel
           events={framedEvents}
           onReturnToGate={handleReturnToGate}
+          onOpenTeam={handleOpenTeam}
         />
       </main>
     )
@@ -326,7 +327,7 @@ export function App() {
 
   return (
     <TooltipProvider>
-      <div className="relative min-h-[100svh] bg-[#0e0906] text-stone-100">
+      <div className="relative min-h-[100svh] bg-katha-deep text-malai">
         {isLoaderMounted && (
           <SanctuaryPreloader
             progress={effectiveProgress}

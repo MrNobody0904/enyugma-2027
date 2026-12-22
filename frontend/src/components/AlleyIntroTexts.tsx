@@ -1,9 +1,7 @@
 import { useEffect, useRef } from "react"
 import { ChevronDown, DoorClosed, Volume2, VolumeX } from "lucide-react"
 import { FEST_DETAILS } from "@/data/exhibition"
-import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
-import { Separator } from "@/components/ui/separator"
+import { TopBar } from "@/components/TopBar"
 
 interface AlleyIntroTextsProps {
   visible: boolean
@@ -176,7 +174,9 @@ function LiquidText({
       pointerRef.current.active = false
     }
 
-    window.addEventListener("pointermove", onWindowPointerMove, { passive: true })
+    window.addEventListener("pointermove", onWindowPointerMove, {
+      passive: true,
+    })
     window.addEventListener("pointerleave", onWindowPointerLeave)
     return () => {
       window.removeEventListener("pointermove", onWindowPointerMove)
@@ -184,55 +184,49 @@ function LiquidText({
     }
   }, [active, radius])
 
-  const words = text.split(" ")
-  let charIndex = 0
+  // Each word with the index of its first letter; the space after it is a glyph
+  const words = text.split(" ").map((word, i, all) => ({
+    letters: Array.from(word),
+    start: all.slice(0, i).reduce((n, w) => n + Array.from(w).length + 1, 0),
+    isLast: i === all.length - 1,
+  }))
+
+  const glyph = (char: string, idx: number, className: string) => (
+    <span
+      key={idx}
+      ref={(node) => {
+        glyphRefs.current[idx] = node
+      }}
+      aria-hidden="true"
+      style={charStyle}
+      className={className}
+    >
+      {char}
+    </span>
+  )
 
   return (
-    <span ref={containerRef} className={`inline-block ${className}`} aria-label={text}>
-      {words.map((word, wordIdx) => {
-        const letters = Array.from(word)
-        const spaceIdx = charIndex + letters.length
-        const wordEl = (
-          <span key={`w-${wordIdx}`} className="inline-block whitespace-nowrap">
-            {letters.map((char) => {
-              const idx = charIndex++
-              return (
-                <span
-                  key={`c-${idx}`}
-                  ref={(node) => {
-                    glyphRefs.current[idx] = node
-                  }}
-                  aria-hidden="true"
-                  style={charStyle}
-                  className={`inline-block will-change-transform ${charClassName}`}
-                >
-                  {char}
-                </span>
+    <span
+      ref={containerRef}
+      role="img"
+      className={`inline-block ${className}`}
+      aria-label={text}
+    >
+      {words.map(({ letters, start, isLast }) => (
+        <span key={start}>
+          <span className="inline-block whitespace-nowrap">
+            {letters.map((char, i) =>
+              glyph(
+                char,
+                start + i,
+                `inline-block will-change-transform ${charClassName}`
               )
-            })}
+            )}
           </span>
-        )
-
-        if (wordIdx < words.length - 1) {
-          charIndex = spaceIdx + 1
-          return (
-            <span key={`wg-${wordIdx}`}>
-              {wordEl}
-              <span
-                ref={(node) => {
-                  glyphRefs.current[spaceIdx] = node
-                }}
-                aria-hidden="true"
-                className="inline-block whitespace-pre"
-              >
-                {" "}
-              </span>
-            </span>
-          )
-        }
-
-        return wordEl
-      })}
+          {!isLast &&
+            glyph(" ", start + letters.length, "inline whitespace-pre-wrap")}
+        </span>
+      ))}
     </span>
   )
 }
@@ -251,9 +245,9 @@ export function AlleyIntroTexts({
 }: AlleyIntroTextsProps) {
   if (!visible) return null
 
-  // Hidden at 0, fades in 0.05 -> 0.12, holds, fades out 0.24 -> 0.34
+  // Hidden at 0, fades in 0.05 -> 0.12, holds, fades out 0.19 -> 0.26
   const fadeIn = smoothstep(0.05, 0.12, scrollProgress)
-  const fadeOut = 1 - smoothstep(0.24, 0.34, scrollProgress)
+  const fadeOut = 1 - smoothstep(0.19, 0.26, scrollProgress)
   const introOpacity = fadeIn * fadeOut
   const introDrift = Math.max(0, scrollProgress - 0.05) * 140
   const introScale = 0.96 + fadeIn * 0.04 - (1 - fadeOut) * 0.03
@@ -261,124 +255,83 @@ export function AlleyIntroTexts({
 
   return (
     <>
-      {/* Persistent Top Utility Bar */}
-      <header className="pointer-events-none font-unitext fixed inset-x-0 top-0 z-20 mx-auto flex w-full max-w-7xl items-center justify-between px-4 pt-4 sm:px-6 sm:pt-5 md:px-10 md:pt-7">
-        <div className="pointer-events-auto flex items-center gap-3">
-          <span className="font-heading text-[13px] font-semibold tracking-[0.26em] text-amber-300 uppercase">
-            <img className="h-10" src="/assets/enyugma-title.svg"/>
-
-          </span>
-          <Separator orientation="vertical" className="hidden h-3.5 bg-white/15 sm:block" />
-          <span className="hidden text-[11px] font-medium tracking-[0.2em] text-stone-300/80 uppercase sm:inline">
-            {FEST_DETAILS.institution}
-          </span>
-        </div>
-
-        <nav aria-label="Exhibition controls" className="pointer-events-auto flex items-center gap-2">
-          <Badge
-            variant="outline"
-            className="hidden h-8 rounded-full border-amber-200/20 bg-stone-950/55 px-3.5 text-[10px] font-medium tracking-[0.2em] text-amber-200/90 uppercase backdrop-blur-md md:inline-flex"
-          >
-            {FEST_DETAILS.edition}
-          </Badge>
-
-          <Button
+      <div className="fixed inset-x-0 top-0 z-20">
+        <TopBar navLabel="Corridor controls">
+          <button
             type="button"
-            size="sm"
-            variant="ghost"
             onClick={onToggleSound}
             aria-pressed={!isMuted}
-            aria-label={isMuted ? "Unmute ambient sound" : "Mute ambient sound"}
-            className="h-8 gap-2 rounded-full border border-white/12 bg-stone-950/55 px-3.5 text-[11px] font-medium tracking-[0.14em] text-stone-200 uppercase backdrop-blur-md transition-colors duration-200 hover:border-amber-200/35 hover:bg-stone-900/80 hover:text-white focus-visible:ring-1 focus-visible:ring-amber-300/70"
+            aria-label={isMuted ? "Turn sound on" : "Turn sound off"}
+            className="plate plate-malai"
           >
             {isMuted ? (
-              <VolumeX className="size-3.5 text-stone-400" />
+              <VolumeX aria-hidden="true" className="size-4" />
             ) : (
-              <Volume2 className="size-3.5 text-amber-300" />
+              <Volume2 aria-hidden="true" className="size-4" />
             )}
-            <span className="hidden sm:inline">{isMuted ? "Muted" : "Sound"}</span>
-          </Button>
-
-          <Button
+            <span className="hidden sm:inline">
+              {isMuted ? "Sound off" : "Sound on"}
+            </span>
+          </button>
+          <button
             type="button"
-            size="sm"
-            variant="ghost"
             onClick={onReturnToGate}
-            className="h-8 gap-2 rounded-full border border-white/12 bg-stone-950/55 px-3.5 text-[11px] font-medium tracking-[0.14em] text-stone-200 uppercase backdrop-blur-md transition-colors duration-200 hover:border-amber-200/35 hover:bg-stone-900/80 hover:text-white focus-visible:ring-1 focus-visible:ring-amber-300/70"
+            className="plate plate-malai"
           >
-            <DoorClosed className="size-3.5 text-amber-300/90" />
-            <span className="hidden sm:inline">Gate</span>
-          </Button>
-        </nav>
-      </header>
+            <DoorClosed aria-hidden="true" className="size-4" />
+            Gate
+          </button>
+        </TopBar>
+      </div>
 
-      {/* Centerpiece Sanctuary Title */}
       {showIntro && (
         <section
-          aria-label={`${FEST_DETAILS.name} introduction`}
+          aria-label={`About ${FEST_DETAILS.name}`}
           style={{
             opacity: introOpacity,
             transform: `translate3d(0, ${-introDrift}px, 0) scale(${introScale})`,
           }}
-          className="pointer-events-none fixed inset-0 z-20 flex flex-col items-center justify-center px-4 text-center will-change-transform sm:px-6"
+          className="pointer-events-none fixed inset-0 z-10 flex flex-col items-center justify-center px-4 pt-16 text-center will-change-transform sm:px-6"
         >
-          {/* Soft radial scrim to preserve contrast over variable 3D backgrounds */}
-          <div
-            aria-hidden="true"
-            className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(12,8,5,0.58)_0%,rgba(12,8,5,0.2)_45%,transparent_72%)]"
-          />
+          <h1>
+            <img
+              className="h-auto w-[min(84vw,34rem)] drop-shadow-[0_8px_0_rgba(53,9,15,0.6)]"
+              src="/assets/enyugma-title.svg"
+              alt={FEST_DETAILS.name}
+            />
+          </h1>
 
-          <div className="pointer-events-auto relative flex max-w-3xl flex-col items-center">
-            {/* Level 1: Eyebrow metadata */}
-            <div className="flex items-center gap-2.5 sm:gap-3.5">
-              <span aria-hidden="true" className="hidden h-px w-6 bg-amber-300/45 sm:block sm:w-10" />
-              <p className="font-unitext text-[10px] font-medium tracking-[0.2em] text-amber-300/90 uppercase sm:text-[11px] sm:tracking-[0.3em]">
-                {FEST_DETAILS.institution} · Annual Techno-Cultural Fest
-              </p>
-              <span aria-hidden="true" className="hidden h-px w-6 bg-amber-300/45 sm:block sm:w-10" />
-            </div>
-
-            {/* Level 2: Display wordmark */}
-            <h1 className="mt-4 cursor-default font-heading text-[clamp(2.6rem,11vw,6.25rem)] leading-[0.94] font-bold tracking-[0.12em] uppercase drop-shadow-[0_12px_36px_rgba(0,0,0,0.75)] sm:mt-5">
-               <img className="h-32" src="/assets/enyugma-title.svg"/>
-
-            </h1>
-
-            {/* Level 3: Editorial lead */}
-            <p className="mt-4 max-w-xl font-unitext text-base leading-snug font-normal tracking-[0.01em] text-stone-100 sm:mt-5 sm:text-2xl">
-              {FEST_DETAILS.tagline}
+          {/* Cinema ticket */}
+          <div className="pointer-events-auto mt-6 w-full max-w-xl text-katha-deep drop-shadow-[0_6px_0_rgba(53,9,15,0.75)] sm:mt-8">
+            <p className="bg-rani px-4 pt-3 pb-2 font-heading text-lg leading-tight text-malai sm:text-2xl">
+              <LiquidText text={FEST_DETAILS.tagline} active={showIntro} />
             </p>
-
-            {/* Level 4: Supporting copy */}
-            {/* <p className="mt-3 max-w-[54ch] font-unitext text-sm leading-[1.65] font-normal text-stone-300/90 sm:text-[15px]">
-              {FEST_DETAILS.summary}
-            </p> */}
-
-            {/* Level 5: Structured key metrics */}
-            <dl className="mt-6 font-unitext inline-grid w-full max-w-md auto-cols-fr grid-flow-col divide-x divide-white/12 rounded-2xl border border-white/12 bg-stone-950/60 shadow-[0_20px_48px_rgba(0,0,0,0.55)] backdrop-blur-md sm:mt-9 sm:w-auto sm:max-w-none">
-              {FEST_DETAILS.stats.map((stat) => (
+            <dl className="ticket-row grid grid-cols-3 bg-malai">
+              {FEST_DETAILS.stats.map((stat, i) => (
                 <div
                   key={stat.label}
-                  className="flex flex-col-reverse items-center justify-center px-2.5 py-2.5 sm:px-7 sm:py-4"
+                  className={`flex flex-col-reverse items-center justify-end px-2 pt-4 pb-3 sm:px-5 ${
+                    i > 0 ? "border-l-2 border-dashed border-katha/45" : ""
+                  }`}
                 >
-                  <dt className="mt-1 text-[9px] font-medium tracking-[0.14em] text-stone-400 uppercase sm:text-[10px] sm:tracking-[0.2em] sm:whitespace-nowrap">
+                  <dt className="text-sm leading-tight sm:text-base">
                     {stat.label}
                   </dt>
-                  <dd className="font-heading text-base leading-none font-semibold tracking-[0.02em] text-amber-200 tabular-nums sm:text-2xl">
+                  <dd className="font-heading text-3xl leading-tight text-sindoor sm:text-5xl">
                     {stat.value}
                   </dd>
                 </div>
               ))}
             </dl>
-
-            {/* Quiet directional cue */}
-            <div className="mt-10 flex flex-col items-center gap-2 text-stone-300/80">
-              <span className="text-[10px] font-medium tracking-[0.28em] uppercase">
-                Scroll to enter the alley
-              </span>
-              <ChevronDown aria-hidden="true" className="size-4 text-amber-300/80" />
-            </div>
           </div>
+
+          <p className="mt-8 flex items-center gap-2 rounded-[4px] bg-katha-deep px-4 pt-2 pb-1 font-heading text-lg text-malai">
+            Scroll to walk in
+            <ChevronDown
+              aria-hidden="true"
+              className="mb-1 size-5 text-haldi"
+            />
+          </p>
         </section>
       )}
     </>

@@ -1,34 +1,47 @@
+// Marigold petals: they sink slowly, sway, and tumble as they fall
 export const particleVertexShader = /* glsl */ `
   uniform float uTime;
   uniform float uPixelRatio;
   attribute float aScale;
   attribute float aPhase;
   varying float vAlpha;
+  varying float vSpin;
+  varying float vTone;
 
   void main() {
     vec3 pos = position;
-    pos.y += sin(uTime * 0.45 + aPhase) * 0.32;
-    pos.x += cos(uTime * 0.3 + aPhase * 1.3) * 0.22;
+    pos.y = mod(pos.y - uTime * (0.1 + 0.05 * aScale) + aPhase, 5.6);
+    pos.x += sin(uTime * 0.6 + aPhase * 3.0) * 0.28;
 
     vec4 mvPosition = modelViewMatrix * vec4(pos, 1.0);
     gl_Position = projectionMatrix * mvPosition;
-    gl_PointSize = aScale * uPixelRatio * (135.0 / max(1.0, -mvPosition.z));
+    gl_PointSize = aScale * uPixelRatio * (46.0 / max(1.2, -mvPosition.z));
 
-    float distFade = smoothstep(44.0, 3.0, -mvPosition.z);
-    vAlpha = (0.3 + 0.45 * sin(uTime * 1.1 + aPhase)) * distFade;
+    vSpin = uTime * (0.5 + 0.3 * aScale) + aPhase * 4.0;
+    vTone = fract(aPhase * 7.3);
+    // Fade petals in and out at the ends of the fall, and close to the lens
+    vAlpha = smoothstep(0.0, 0.5, pos.y) * smoothstep(5.6, 5.0, pos.y)
+      * smoothstep(0.8, 2.2, -mvPosition.z);
   }
 `
 
 export const particleFragmentShader = /* glsl */ `
   uniform vec3 uColor;
   varying float vAlpha;
+  varying float vSpin;
+  varying float vTone;
 
   void main() {
-    vec2 centered = gl_PointCoord - vec2(0.5);
-    float d = length(centered);
-    if (d > 0.5) discard;
-    float glow = pow(1.0 - d * 2.0, 2.2);
-    gl_FragColor = vec4(uColor, glow * max(0.0, vAlpha));
+    vec2 p = gl_PointCoord - 0.5;
+    float c = cos(vSpin);
+    float s = sin(vSpin);
+    p = mat2(c, -s, s, c) * p;
+    p.x /= 0.45 + 0.35 * abs(sin(vSpin * 1.3));
+    float petal = length(p * vec2(1.25, 1.0 + p.y * 0.9));
+    float mask = 1.0 - smoothstep(0.4, 0.46, petal);
+    if (mask < 0.02) discard;
+    vec3 color = mix(uColor, vec3(1.0, 0.78, 0.2), vTone) * (0.82 + 0.5 * (0.5 - p.y));
+    gl_FragColor = vec4(color, mask * vAlpha);
   }
 `
 
@@ -68,7 +81,7 @@ export const videoScreenFragmentShader = /* glsl */ `
     float vigY = smoothstep(0.0, 0.06, vUv.y) * smoothstep(1.0, 0.94, vUv.y);
     float vignette = vigX * vigY;
 
-    vec3 finalColor = mix(vec3(0.05, 0.03, 0.02), warmShift, vignette);
+    vec3 finalColor = mix(vec3(0.16, 0.03, 0.05), warmShift, vignette);
     finalColor += uAccentColor * (1.0 - vignette) * 0.14 * uReveal;
 
     gl_FragColor = vec4(finalColor, uReveal * (0.86 + 0.14 * vignette));
