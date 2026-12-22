@@ -265,7 +265,8 @@ export function AlleyIntroTexts({
       <header className="pointer-events-none font-unitext fixed inset-x-0 top-0 z-20 mx-auto flex w-full max-w-7xl items-center justify-between px-4 pt-4 sm:px-6 sm:pt-5 md:px-10 md:pt-7">
         <div className="pointer-events-auto flex items-center gap-3">
           <span className="font-heading text-[13px] font-semibold tracking-[0.26em] text-amber-300 uppercase">
-            {FEST_DETAILS.name}
+            <img className="h-10" src="/assets/enyugma-title.svg"/>
+
           </span>
           <Separator orientation="vertical" className="hidden h-3.5 bg-white/15 sm:block" />
           <span className="hidden text-[11px] font-medium tracking-[0.2em] text-stone-300/80 uppercase sm:inline">
@@ -339,13 +340,8 @@ export function AlleyIntroTexts({
 
             {/* Level 2: Display wordmark */}
             <h1 className="mt-4 cursor-default font-heading text-[clamp(2.6rem,11vw,6.25rem)] leading-[0.94] font-bold tracking-[0.12em] uppercase drop-shadow-[0_12px_36px_rgba(0,0,0,0.75)] sm:mt-5">
-              <LiquidText
-                active={showIntro}
-                text={FEST_DETAILS.name}
-                radius={105}
-                strength={11}
-                charClassName="bg-gradient-to-b from-amber-50 via-amber-300 to-amber-600 bg-clip-text text-transparent"
-              />
+               <img className="h-32" src="/assets/enyugma-title.svg"/>
+
             </h1>
 
             {/* Level 3: Editorial lead */}

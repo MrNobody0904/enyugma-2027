@@ -425,7 +425,7 @@ export const FEST_EVENTS: FestEvent[] = [
 
 export const FEST_DETAILS = {
   name: "ENYUGMA",
-  edition: "EDITION XII · 2027",
+  edition: "EDITION IV · 2027",
   institution: "IIIT BHAGALPUR",
   tagline: "Where Heritage Corridors Meet Algorithmic Futures",
   summary:
