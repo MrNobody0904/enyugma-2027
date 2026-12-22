@@ -119,6 +119,12 @@ export function TeamPage({
             Gate
           </button>
         )}
+          <button type="button"
+          className="plate plate-malai"
+            onClick={()=>{window.open("https://unstop.com/college-fests/enyugma-27-indian-institute-of-information-technology-iiit-bhagalpur-593879",  "_blank", "noopener,noreferrer")}}
+          >
+            Register Now
+          </button>
       </TopBar>
 
       <main className="mx-auto w-full max-w-6xl px-5 py-10 sm:px-8 sm:py-14">

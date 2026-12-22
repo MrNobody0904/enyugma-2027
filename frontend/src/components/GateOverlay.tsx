@@ -75,12 +75,19 @@ export function GateOverlay({
           >
             Team
           </button>
+
           <button
             type="button"
             onClick={onOpenEvents}
             className="plate plate-malai"
           >
             Events
+          </button>
+          <button type="button"
+          className="plate plate-malai"
+            onClick={()=>{window.open("https://unstop.com/college-fests/enyugma-27-indian-institute-of-information-technology-iiit-bhagalpur-593879",  "_blank", "noopener,noreferrer")}}
+          >
+            Register Now
           </button>
         </TopBar>
       </div>

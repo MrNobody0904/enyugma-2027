@@ -176,6 +176,12 @@ export function EventPosterCarousel({
             Gate
           </button>
         )}
+        <button type="button"
+          className="plate plate-malai"
+            onClick={()=>{window.open("https://unstop.com/college-fests/enyugma-27-indian-institute-of-information-technology-iiit-bhagalpur-593879",  "_blank", "noopener,noreferrer")}}
+        >
+          Register Now
+        </button>
       </TopBar>
 
       {/* Ochre panel laid over the patchwork */}
@@ -286,7 +292,10 @@ export function EventPosterCarousel({
               .map((v) => (
                 <li key={v}>{v.replace(" · ", ", ")}</li>
               ))}
+              
           </ul>
+          <a className="text-md font-extrabold text-katha" href="https://unstop.com/college-fests/enyugma-27-indian-institute-of-information-technology-iiit-bhagalpur-593879">Register Now!!</a>
+       
         </div>
 
         {/* A string of marigolds, one per event */}
