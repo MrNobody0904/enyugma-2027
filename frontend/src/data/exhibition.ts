@@ -425,7 +425,7 @@ export const FEST_EVENTS: FestEvent[] = [
 
 export const FEST_DETAILS = {
   name: "ENYUGMA",
-  edition: "EDITION IV · 2027",
+  edition: "EDITION III · 2027",
   institution: "IIIT BHAGALPUR",
   tagline: "Where Heritage Corridors Meet Algorithmic Futures",
   summary:
@@ -528,7 +528,7 @@ export const EXHIBITION_CHAPTERS: ExhibitionChapter[] = [
     title: "The Paper Seal",
     years: "76% — 100%",
     description:
-      "At the end of the alley, the aged paper wall ignites and burns away to reveal Edition XII.",
+      "At the end of the alley, the aged paper wall ignites and burns away to reveal Edition III.",
     progressStart: 0.76,
     progressEnd: 1.0,
     cameraNote: "Burn Transition",
