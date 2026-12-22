@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react"
+import { EventPoster } from "@/components/EventPosterArt"
+import { TopBar } from "@/components/TopBar"
 
 export interface FramedEventPoster {
   id: string
@@ -22,17 +24,16 @@ interface EventPosterCarouselProps {
   initialIndex?: number
   onActiveChange?: (event: FramedEventPoster, index: number) => void
   onReturnToGate?: () => void
+  onOpenTeam?: () => void
 }
 
 const FRAME_STYLES: Record<
   NonNullable<FramedEventPoster["frameTone"]>,
   string
 > = {
-  gold: "border-[#b59763] bg-[#2a2114] shadow-[inset_0_0_0_2px_#6e5630,0_18px_36px_rgba(0,0,0,0.72)]",
-  walnut:
-    "border-[#5e3422] bg-[#1e110b] shadow-[inset_0_0_0_2px_#331a10,0_18px_36px_rgba(0,0,0,0.72)]",
-  bronze:
-    "border-[#7c5d3b] bg-[#21170e] shadow-[inset_0_0_0_2px_#422f1c,0_18px_36px_rgba(0,0,0,0.72)]",
+  gold: "border-haldi",
+  walnut: "border-katha",
+  bronze: "border-mor",
 }
 
 const DEFAULT_TONES: NonNullable<FramedEventPoster["frameTone"]>[] = [
@@ -41,35 +42,23 @@ const DEFAULT_TONES: NonNullable<FramedEventPoster["frameTone"]>[] = [
   "bronze",
 ]
 
-function padCounter(n: number): string {
-  return String(n).padStart(4, "0")
-}
-
 function isTbd(value?: string): boolean {
   if (!value) return true
   const v = value.trim().toUpperCase()
   return v === "" || v === "TBD" || v === "TBA" || v.includes("TBD")
 }
 
-// function getScheduleText(item: FramedEventPoster): string {
-//   const markTbd = isTbd(item.displayMark)
-//   const tickTbd = isTbd(item.tickLabel)
-//   if (markTbd && tickTbd) return "TBD"
-//   if (!markTbd && !tickTbd) return `${item.displayMark} · ${item.tickLabel}`
-//   return markTbd ? item.tickLabel! : item.displayMark!
-// }
-
 export function EventPosterCarousel({
   events,
   initialIndex = 0,
   onActiveChange,
   onReturnToGate,
+  onOpenTeam,
 }: EventPosterCarouselProps) {
   const count = events.length
   const clampedInitial =
     count > 0 ? Math.max(0, Math.min(count - 1, initialIndex)) : 0
   const [activeIndex, setActiveIndex] = useState(clampedInitial)
-  const [showDetails, setShowDetails] = useState(false)
   const [isCompact, setIsCompact] = useState(false)
 
   const dragStartXRef = useRef<number | null>(null)
@@ -89,21 +78,21 @@ export function EventPosterCarousel({
 
   const safeIndex = Math.min(activeIndex, count - 1)
   const current = events[safeIndex]
-  // const currentDisplayMark = isTbd(current.displayMark)
-  //   ? "TBD"
-  //   : current.displayMark!
-  // const currentSchedule = getScheduleText(current)
+  const schedule = [current.displayMark, current.tickLabel].filter(
+    (v) => !isTbd(v)
+  )
 
   const goTo = (next: number) => {
-    const clamped = Math.max(0, Math.min(count - 1, next))
-    if (clamped === safeIndex) return
-    setShowDetails(false)
-    setActiveIndex(clamped)
-    onActiveChange?.(events[clamped], clamped)
+    // The line-up wraps, so there is always a poster on both sides
+    const wrapped = (next + count) % count
+    if (wrapped === safeIndex) return
+    setActiveIndex(wrapped)
+    onActiveChange?.(events[wrapped], wrapped)
   }
 
   const handleWheel = (e: React.WheelEvent<HTMLElement>) => {
-    const dominant = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY
+    const dominant =
+      Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY
     if (Math.abs(dominant) < 2) return
 
     const now = performance.now()
@@ -126,14 +115,12 @@ export function EventPosterCarousel({
       e.preventDefault()
       goTo(safeIndex - 1)
     } else if (e.key === "Escape") {
-      if (showDetails) {
-        setShowDetails(false)
-      } else {
-        onReturnToGate?.()
-      }
-    } else if (e.key === "Enter" || e.key === " ") {
+      onReturnToGate?.()
+    } else if (
+      (e.key === "Enter" || e.key === " ") &&
+      e.target === e.currentTarget
+    ) {
       e.preventDefault()
-      setShowDetails((prev) => !prev)
       current.onSelect?.()
     }
   }
@@ -167,203 +154,167 @@ export function EventPosterCarousel({
       onWheel={handleWheel}
       onKeyDown={handleKeyDown}
       aria-roledescription="carousel"
-      aria-label="Event poster gallery"
-      className="relative flex h-[100svh] max-h-[100svh] w-full flex-col justify-between overflow-hidden bg-[#050403] px-3 py-2.5 text-[#e7dcc1] outline-none select-none focus-visible:ring-1 focus-visible:ring-[#c9ad74]/50 sm:px-10 sm:py-6"
+      aria-label="Events"
+      className="flex h-[100svh] max-h-[100svh] w-full flex-col overflow-hidden bg-katha bg-[url(/textures/retro/patchwork.webp)] bg-cover bg-center text-katha-deep outline-none select-none"
     >
-      {/* Top Editorial Header */}
-      <header className="relative z-10 mx-auto flex min-h-[76px] w-full max-w-6xl shrink-0 items-start justify-between gap-2 overflow-hidden sm:h-[96px] sm:gap-4">
-        <div className="flex min-w-0 flex-1 flex-col gap-1 sm:flex-row sm:items-start sm:gap-8">
-          <div className="shrink-0 font-serif text-[clamp(2rem,6.5vw,5.25rem)] leading-[0.88] font-normal tracking-[-0.02em] text-[#e7dcc1] tabular-nums">
-            Event:
-          </div>
-
-          <div className="min-w-0 flex-1 sm:pt-1">
-            <h2 className="truncate font-heading text-base leading-tight font-medium tracking-[0.12em] text-[#e7dcc1] uppercase sm:text-2xl sm:tracking-[0.14em]">
-              {current.title}
-            </h2>
-            <div className="mt-1.5 space-y-0.5 text-[11px] leading-snug tracking-[0.04em] text-[#b4a78a] sm:text-xs">
-              {current.meta.filter(Boolean).map((line, i) => (
-                <p key={i} className="truncate">
-                  {line}
-                </p>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        <div className="flex shrink-0 flex-col items-end gap-2 pt-0.5 sm:pt-1">
-          {onReturnToGate && (
-            <button
-              type="button"
-              onClick={onReturnToGate}
-              className="min-h-8 cursor-pointer border border-[#e7dcc1]/20 px-3 py-1.5 font-mono text-[10px] tracking-[0.14em] text-[#f07d48] uppercase transition-colors hover:border-[#e7dcc1]/55 hover:text-[#e7dcc1]"
-            >
-              Return to Gate
-            </button>
-          )}
-          <p className="text-right font-mono text-[10px] leading-relaxed tracking-[0.08em] text-[#9e9278] tabular-nums sm:text-[11px]">
-            No. {padCounter(safeIndex + 1)}
-            <br />
-            of {padCounter(count)}
-          </p>
-        </div>
-      </header>
-
-      {/* Angled Painting Frame Stage */}
-      <div
-        onPointerDown={handlePointerDown}
-        onPointerMove={handlePointerMove}
-        onPointerUp={handlePointerUp}
-        onPointerCancel={() => {
-          dragStartXRef.current = null
-          draggedRef.current = false
-        }}
-        className="relative mx-auto my-2 flex min-h-0 w-full max-w-6xl flex-1 touch-pan-y items-center justify-center overflow-hidden"
-        style={{ perspective: isCompact ? "820px" : "1150px" }}
-      >
-        {events.map((item, idx) => {
-          const offset = idx - safeIndex
-          const abs = Math.abs(offset)
-          if (abs > 3) return null
-
-          const isActive = offset === 0
-          const sign = offset < 0 ? -1 : 1
-          const translateX = isActive
-            ? 0
-            : sign * (spreadPx + (abs - 1) * stackStepPx)
-          const rotateY = isActive ? 0 : sign * -28
-          const scale = isActive ? 1 : Math.max(0.76, 0.9 - (abs - 1) * 0.06)
-          const opacity = isActive ? 1 : Math.max(0.28, 0.78 - (abs - 1) * 0.24)
-          const tone =
-            item.frameTone ?? DEFAULT_TONES[idx % DEFAULT_TONES.length]
-
-          return (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => {
-                if (draggedRef.current) return
-                if (isActive) {
-                  setShowDetails((prev) => !prev)
-                  item.onSelect?.()
-                } else {
-                  goTo(idx)
-                }
-              }}
-              aria-label={
-                isActive
-                  ? `${showDetails ? "Hide" : "Show"} details for ${item.title}`
-                  : `View ${item.title}`
-              }
-              aria-expanded={isActive ? showDetails : undefined}
-              aria-current={isActive ? "true" : undefined}
-              style={{
-                zIndex: 20 - abs,
-                opacity,
-                transform: `translate3d(${translateX}px, 0, 0) rotateY(${rotateY}deg) scale(${scale})`,
-              }}
-              className={`absolute aspect-[3/4] h-[94%] max-h-[460px] w-auto max-w-[78vw] cursor-pointer overflow-hidden border-[6px] p-1 transition-[transform,opacity] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none sm:h-[90%] sm:max-h-[440px] sm:max-w-none sm:border-[11px] sm:p-2 ${FRAME_STYLES[tone]}`}
-            >
-              <img
-                src={item.posterUrl}
-                alt={item.title}
-                draggable={false}
-                loading={abs <= 1 ? "eager" : "lazy"}
-                decoding="async"
-                className="h-full w-full object-cover"
-              />
-              {!isActive && (
-                <span
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 bg-black/35"
-                />
-              )}
-            </button>
-          )
-        })}
-      </div>
-
-
-      {/* Bottom Area: Event Details + Timeline Tick Ruler */}
-      <div className="relative z-10  mx-auto w-full max-w-6xl shrink-0">
-        <div
-          role="region"
-          aria-label={`${current.title} details`}
-          className="mb-1.5 flex min-h-[84px] flex-col justify-between gap-1.5 overflow-hidden border-t border-b border-[#e7dcc1]/18 bg-[#0b0907] px-3 py-2 sm:mb-2 sm:h-[96px] sm:min-h-0 sm:flex-row sm:items-center sm:justify-between sm:gap-8 sm:px-5 sm:py-2.5"
-        >
-          <div className="min-w-0 flex-1  overflow-hidden">
-            <div className="flex flex-wrap flex-col  items-baseline gap-x-4 gap-y-0.5 truncate">
-              <h3 className="font-heading text-sm font-medium tracking-[0.14em] text-[#e7dcc1] uppercase">
-                {current.title}
-              </h3>
-              {/* <span className="font-mono text-[11px] tracking-[0.06em] text-[#e7dcc1]/80 tabular-nums">
-                Date & Time: {currentSchedule}
-              </span> */}
-              
-              
-              <span className="font-mono text-[11px] tracking-[0.06em] text-[#c9ad74] tabular-nums">
-                Prize Pool: {current.prizePool}
-              </span>
-              <span className="font-mono text-[11px] tracking-[0.06em] text-[#b4a78a] tabular-nums">
-                Duration: {current.duration}
-              </span>
-              
-
-            </div>
-            <p className="mt-1 line-clamp-2 max-w-[68ch] text-xs leading-relaxed text-[#b4a78a]">
-              {current.description}
-            </p>
-          </div>
-
+      <TopBar navLabel="Main" className="shrink-0">
+        {onOpenTeam && (
           <button
             type="button"
-            onClick={() => setShowDetails(false)}
-            className="shrink-0 self-start font-mono text-[10px] tracking-[0.16em] text-[#9e9278] uppercase hover:text-[#e7dcc1] sm:self-center"
+            onClick={onOpenTeam}
+            className="plate plate-malai"
           >
-            Close
+            Team
           </button>
+        )}
+        {onReturnToGate && (
+          <button
+            type="button"
+            onClick={onReturnToGate}
+            className="plate plate-malai"
+          >
+            Gate
+          </button>
+        )}
+      </TopBar>
+
+      {/* Ochre panel laid over the patchwork */}
+      <div className="mx-3 my-3 flex min-h-0 flex-1 flex-col items-center border-[5px] border-katha bg-haldi bg-[repeating-conic-gradient(from_0deg_at_50%_38%,#f2b021_0_5deg,#efab1e_5deg_10deg)] px-3 pt-2 pb-2 outline-3 -outline-offset-[11px] outline-katha sm:mx-12 sm:my-6 sm:px-8 sm:pt-4">
+        <div className="flex w-full max-w-6xl shrink-0 items-baseline justify-between gap-4 px-2">
+          <h1
+            className="signpaint text-4xl sm:text-6xl"
+            style={
+              {
+                "--sign-ink": "#c8321f",
+                "--sign-shade": "#35090f",
+              } as React.CSSProperties
+            }
+          >
+            Events
+          </h1>
+          <p className="font-heading text-xl tabular-nums sm:text-2xl">
+            {safeIndex + 1} of {count}
+          </p>
         </div>
 
-        <nav aria-label="Event timeline" className="pt-1 pb-0.5">
-          <div className="relative flex h-11 items-end border-t border-[#e7dcc1]/18">
+        <div
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={handlePointerUp}
+          onPointerCancel={() => {
+            dragStartXRef.current = null
+            draggedRef.current = false
+          }}
+          className="relative my-1 flex min-h-0 w-full max-w-6xl flex-1 touch-pan-y items-center justify-center overflow-hidden"
+          style={{ perspective: isCompact ? "820px" : "1150px" }}
+        >
+          {events.map((item, idx) => {
+            const half = Math.floor(count / 2)
+            const offset = ((idx - safeIndex + half + count) % count) - half
+            const abs = Math.abs(offset)
+            if (abs > 2) return null
+
+            const isActive = offset === 0
+            const sign = offset < 0 ? -1 : 1
+            const translateX = isActive
+              ? 0
+              : sign * (spreadPx + (abs - 1) * stackStepPx)
+            const rotateY = isActive ? 0 : sign * -28
+            const scale = isActive ? 1 : Math.max(0.76, 0.9 - (abs - 1) * 0.06)
+            const tone =
+              item.frameTone ?? DEFAULT_TONES[idx % DEFAULT_TONES.length]
+
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => {
+                  if (draggedRef.current) return
+                  if (isActive) item.onSelect?.()
+                  else goTo(idx)
+                }}
+                aria-label={isActive ? item.title : `View ${item.title}`}
+                aria-current={isActive ? "true" : undefined}
+                style={{
+                  zIndex: 20 - abs,
+                  transform: `translate3d(${translateX}px, 0, 0) rotateY(${rotateY}deg) scale(${scale})`,
+                }}
+                className={`absolute aspect-[3/4] h-[94%] max-h-[480px] w-auto max-w-[72vw] cursor-pointer overflow-hidden border-[6px] bg-katha transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none sm:max-w-none sm:border-[9px] ${FRAME_STYLES[tone]} ${
+                  isActive ? "shadow-[7px_7px_0_#35090f]" : ""
+                }`}
+              >
+                <EventPoster
+                  index={idx}
+                  title={item.title}
+                  category={item.meta[1] ?? ""}
+                  footer={item.prizePool}
+                  src={item.posterUrl}
+                  eager={abs <= 1}
+                />
+                {!isActive && (
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 bg-katha-deep"
+                    style={{ opacity: 0.18 + abs * 0.14 }}
+                  />
+                )}
+              </button>
+            )
+          })}
+        </div>
+
+        <div
+          aria-live="polite"
+          className="mt-1 w-full max-w-4xl shrink-0 border-2 border-katha-deep bg-malai px-4 pt-3 pb-2 sm:px-6"
+        >
+          <div className="flex flex-col gap-x-8 gap-y-1 sm:flex-row sm:items-baseline sm:justify-between">
+            <h2 className="font-heading text-2xl leading-tight text-sindoor sm:text-3xl">
+              {current.title}
+            </h2>
+            <p className="font-bold">
+              {isTbd(current.prizePool)
+                ? "Prize to be announced"
+                : current.prizePool}
+            </p>
+          </div>
+          <p className="mt-0.5 line-clamp-3 text-[15px] leading-snug sm:line-clamp-2 sm:text-base">
+            {current.description}
+          </p>
+          <ul className="mt-1.5 flex flex-wrap gap-x-5 text-sm font-bold text-katha">
+            {[...current.meta, current.duration, ...schedule]
+              .filter((v): v is string => !isTbd(v))
+              .map((v) => (
+                <li key={v}>{v.replace(" · ", ", ")}</li>
+              ))}
+          </ul>
+        </div>
+
+        {/* A string of marigolds, one per event */}
+        <nav aria-label="All events" className="mt-1 w-full max-w-4xl shrink-0">
+          <div className="relative flex h-8 items-center">
+            <span
+              aria-hidden="true"
+              className="absolute inset-x-2 top-1/2 h-0.5 -translate-y-1/2 bg-mor"
+            />
             {events.map((item, idx) => {
               const isActive = idx === safeIndex
-              const itemTick = isTbd(item.tickLabel) ? "TBD" : item.tickLabel!
-              const itemIsTbd = isTbd(item.tickLabel)
-
               return (
                 <button
                   key={item.id}
                   type="button"
                   onClick={() => goTo(idx)}
-                  aria-label={`Jump to ${item.title} (${itemTick})`}
+                  aria-label={item.title}
+                  title={item.title}
                   aria-current={isActive ? "step" : undefined}
-                  className="group relative flex h-full flex-1 cursor-pointer flex-col items-center justify-end focus:outline-none"
+                  className="group relative flex h-full flex-1 cursor-pointer items-center justify-center"
                 >
                   <span
-                    className={`w-px transition-colors duration-200 ${
+                    className={`block rounded-full border-2 border-katha-deep transition-[width,height] duration-200 motion-reduce:transition-none ${
                       isActive
-                        ? "h-11 bg-[#e7dcc1]"
-                        : "h-6 bg-[#e7dcc1]/22 group-hover:bg-[#e7dcc1]/55"
+                        ? "size-5 bg-sindoor sm:size-6"
+                        : "size-2.5 bg-[#ff8a1c] group-hover:size-4 sm:size-3.5"
                     }`}
                   />
-                  {isActive && (
-                    <span
-                      aria-hidden="true"
-                      className="absolute bottom-[18px] size-1.5 rounded-full bg-[#e7dcc1]"
-                    />
-                  )}
-                  <span
-                    className={`mt-1 font-mono text-[10px] tracking-[0.06em] whitespace-nowrap tabular-nums ${
-                      isActive
-                        ? "text-[#e7dcc1]"
-                        : itemIsTbd
-                          ? "hidden"
-                          : "hidden text-[#8d8169] sm:inline"
-                    }`}
-                  >
-                    {/* {itemTick} */}
-                  </span>
                 </button>
               )
             })}

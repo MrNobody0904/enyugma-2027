@@ -1,12 +1,9 @@
 import { useMemo, useState } from "react"
-import { ArrowLeft, Code2,  Mail } from "lucide-react"
+import { ArchFrame } from "@/components/ArchFrame"
+import { TopBar } from "@/components/TopBar"
 
 export type TeamDepartment =
-  | "Core"
-  | "Technical"
-  | "Design"
-  | "Cultural"
-  | "PR & Ops"
+  "Core" | "Technical" | "Design" | "Cultural" | "PR & Ops"
 
 export interface TeamMember {
   id: string
@@ -29,13 +26,11 @@ interface TeamPageProps {
   onOpenEvents?: () => void
 }
 
-const FRAME_STYLES: Record<NonNullable<TeamMember["frameTone"]>, string> = {
-  gold: "border-[#b59763]/70 bg-[#1a140d] shadow-[inset_0_0_0_1px_rgba(201,173,116,0.22)]",
-  walnut:
-    "border-[#5e3422]/80 bg-[#140c08] shadow-[inset_0_0_0_1px_rgba(140,88,60,0.2)]",
-  bronze:
-    "border-[#7c5d3b]/75 bg-[#16100a] shadow-[inset_0_0_0_1px_rgba(181,151,99,0.18)]",
-}
+const WALLS = {
+  gold: "#c8321f",
+  walnut: "#5a1420",
+  bronze: "#0f7365",
+} satisfies Record<NonNullable<TeamMember["frameTone"]>, string>
 
 const DEPARTMENTS: Array<"All" | TeamDepartment> = [
   "All",
@@ -55,7 +50,11 @@ const DEFAULT_MEMBERS: TeamMember[] = [
     photoUrl:
       "https://res.cloudinary.com/dgvb5dthj/image/upload/v1797883376/parampreet_singh.jpg",
     frameTone: "gold",
-    socials: { email: "mailto:param.230102042@iiitbh.ac.in", linkedin: "https://www.linkedin.com/in/parampreet-singh-252782298", github: "#" },
+    socials: {
+      email: "mailto:param.230102042@iiitbh.ac.in",
+      linkedin: "https://www.linkedin.com/in/parampreet-singh-252782298",
+      github: "#",
+    },
   },
   {
     id: "2",
@@ -65,7 +64,10 @@ const DEFAULT_MEMBERS: TeamMember[] = [
     photoUrl:
       "https://res.cloudinary.com/dgvb5dthj/image/upload/v1797883375/yug.jpg",
     frameTone: "bronze",
-    socials: { email: "mailto:gs.technical@iiitbh.ac.in", linkedin: "https://www.linkedin.com/in/yug-s-538a8a321/" },
+    socials: {
+      email: "mailto:gs.technical@iiitbh.ac.in",
+      linkedin: "https://www.linkedin.com/in/yug-s-538a8a321/",
+    },
   },
   {
     id: "3",
@@ -76,9 +78,12 @@ const DEFAULT_MEMBERS: TeamMember[] = [
       "https://res.cloudinary.com/dgvb5dthj/image/upload/v1797883376/suyash.jpg",
 
     frameTone: "bronze",
-    socials: { email: "mailto:suyash.240103112@iiitbh.ac.in", linkedin: "https://www.linkedin.com/in/thesuyashist", github: "#" },
+    socials: {
+      email: "mailto:suyash.240103112@iiitbh.ac.in",
+      linkedin: "https://www.linkedin.com/in/thesuyashist",
+      github: "#",
+    },
   },
-
 ]
 
 export function TeamPage({
@@ -94,219 +99,120 @@ export function TeamPage({
   }, [activeDept, members])
 
   return (
-    <div className="min-h-[100svh] w-full bg-[#050403] text-[#e7dcc1] selection:bg-amber-400/30 selection:text-amber-100">
-      {/* Subtle warm radial atmosphere */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-0 bg-[radial-gradient(circle_at_50%_0%,rgba(201,173,116,0.11)_0%,transparent_52%),radial-gradient(circle_at_85%_80%,rgba(124,93,59,0.08)_0%,transparent_45%)]"
-      />
+    <div className="min-h-[100svh] w-full bg-neel-deep bg-[url(/textures/retro/indigo-jaal.webp)] bg-[length:240px] text-malai">
+      <TopBar navLabel="Main" className="sticky top-0 z-30">
+        {onOpenEvents && (
+          <button
+            type="button"
+            onClick={onOpenEvents}
+            className="plate plate-malai"
+          >
+            Events
+          </button>
+        )}
+        {onReturnToGate && (
+          <button
+            type="button"
+            onClick={onReturnToGate}
+            className="plate plate-malai"
+          >
+            Gate
+          </button>
+        )}
+      </TopBar>
 
-      {/* Minimal Top Navbar */}
-      <header className="sticky top-0 z-30 border-b border-[#e7dcc1]/10 bg-[#050403]/80 backdrop-blur-md">
-        <div className="mx-auto flex h-14 w-full max-w-7xl items-center justify-between gap-4 px-4 sm:px-8">
-          <div className="flex min-w-0 items-center gap-3">
-            {onReturnToGate && (
-              <button
-                type="button"
-                onClick={onReturnToGate}
-                aria-label="Return to gate"
-                className="group inline-flex cursor-pointer items-center gap-1.5 py-1 text-[11px] leading-none font-medium tracking-[0.18em] text-[#b4a78a] uppercase transition-colors hover:text-amber-200"
-              >
-                <ArrowLeft className="size-3.5 transition-transform duration-200 group-hover:-translate-x-0.5" />
-                <span className="hidden sm:inline">Gate</span>
-              </button>
-            )}
-
-            {onReturnToGate && (
-              <span className="hidden h-3 w-px bg-[#e7dcc1]/20 sm:inline-block" />
-            )}
-
-            <span className="inline-flex shrink-0 items-center font-heading text-xs leading-none font-semibold tracking-[0.22em] text-amber-300 uppercase sm:text-[13px]">
-             <div>
-              <span>EN</span>
-              <span className="font-kash translate-y-[0.08em] px-[0.04em] text-[1.15em] leading-none font-bold">
-                युग
-              </span>
-              <span>MA</span>
-             </div>
- 
-            </span>
+      <main className="mx-auto w-full max-w-6xl px-5 py-10 sm:px-8 sm:py-14">
+        <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+          <div>
+            <h1 className="signpaint text-6xl leading-[1.05] sm:text-7xl">
+              Meet the team
+            </h1>
+            <p className="mt-3 max-w-md text-lg leading-snug">
+              The builders, designers, curators and storytellers behind the
+              fest.
+            </p>
           </div>
 
-          <nav
-            aria-label="Team page navigation"
-            className="flex shrink-0 items-center gap-6 sm:gap-8"
+          <div
+            role="group"
+            aria-label="Filter by department"
+            className="flex max-w-sm flex-wrap gap-3 md:justify-end"
           >
-            {onOpenEvents && (
-              <button
-                type="button"
-                onClick={onOpenEvents}
-                className="group relative cursor-pointer py-1 text-[11px] leading-none font-medium tracking-[0.2em] text-[#e7dcc1] uppercase transition-colors hover:text-amber-200"
-              >
-                Events
-                <span
-                  aria-hidden="true"
-                  className="absolute bottom-0 left-0 h-px w-full origin-left scale-x-0 bg-amber-300 transition-transform duration-300 ease-out group-hover:scale-x-100"
-                />
-              </button>
-            )}
-            <span className="relative py-1 text-[11px] leading-none font-medium tracking-[0.2em] text-amber-300 uppercase">
-              Team
-              <span
-                aria-hidden="true"
-                className="absolute bottom-0 left-0 h-px w-full bg-amber-300"
-              />
-            </span>
-          </nav>
+            {DEPARTMENTS.map((dept) => {
+              const isActive = dept === activeDept
+              return (
+                <button
+                  key={dept}
+                  type="button"
+                  aria-pressed={isActive}
+                  onClick={() => setActiveDept(dept)}
+                  className={`plate ${isActive ? "" : "plate-malai"}`}
+                >
+                  {dept}
+                </button>
+              )
+            })}
+          </div>
         </div>
-      </header>
 
-      {/* Main Content */}
-      <main className="relative z-10 mx-auto w-full max-w-7xl px-4 py-12 sm:px-8 sm:py-16 md:py-20">
-        {/* Editorial Hero */}
-        <section className="mx-auto max-w-3xl text-center">
-          <p className="font-mono text-[10px] tracking-[0.3em] text-[#c9ad74] uppercase sm:text-[11px]">
-            IIIT Bhagalpur · Annual Techno-Cultural Fest
+        {filtered.length === 0 && (
+          <p className="mt-16 text-xl">
+            No one is listed under {activeDept} yet. Choose All to see everyone.
           </p>
-          <h1 className="mt-3 font-heading text-3xl font-bold tracking-[0.14em] text-[#e7dcc1] uppercase sm:text-5xl">
-            Meet The{" "}
-            <span className="bg-linear-to-b from-amber-300 via-amber-500 to-amber-800 bg-clip-text text-transparent">
-              Team
-            </span>
-          </h1>
-          <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-[#b4a78a] sm:text-base">
-            The builders, designers, curators, and storytellers behind the
-            Fest.
-          </p>
-        </section>
+        )}
 
-        {/* Department Filter Bar */}
-        <div
-          role="tablist"
-          aria-label="Filter team by department"
-          className="mt-10 flex flex-wrap items-center justify-center gap-x-6 gap-y-3 border-t border-b border-[#e7dcc1]/14 py-3.5 sm:mt-14"
-        >
-          {DEPARTMENTS.map((dept) => {
-            const isActive = dept === activeDept
-            return (
-              <button
-                key={dept}
-                type="button"
-                role="tab"
-                aria-selected={isActive}
-                onClick={() => setActiveDept(dept)}
-                className={`group relative cursor-pointer pb-1 font-mono text-[11px] tracking-[0.18em] uppercase transition-colors ${
-                  isActive
-                    ? "text-amber-300"
-                    : "text-[#9e9278] hover:text-[#e7dcc1]"
-                }`}
-              >
-                {dept}
-                <span
-                  aria-hidden="true"
-                  className={`absolute bottom-0 left-0 h-px w-full origin-left bg-amber-300 transition-transform duration-300 ease-out ${
-                    isActive
-                      ? "scale-x-100"
-                      : "scale-x-0 group-hover:scale-x-100"
-                  }`}
-                />
-              </button>
-            )
-          })}
-        </div>
-
-        {/* Team Count */}
-        <div className="mt-6 flex items-center justify-between font-mono text-[10px] tracking-[0.14em] text-[#9e9278] uppercase">
-          <span>{activeDept === "All" ? "Full Roster" : activeDept}</span>
-          <span className="tabular-nums">
-            Showing {String(filtered.length).padStart(2, "0")} of{" "}
-            {String(members.length).padStart(2, "0")}
-          </span>
-        </div>
-
-        {/* Framed Portrait Grid */}
         <section
           aria-label="Team members"
-          className="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+          className="mt-12 grid grid-cols-1 gap-x-10 gap-y-14 sm:grid-cols-2 lg:grid-cols-3"
         >
-          {filtered.map((member, idx) => {
-            const tone = member.frameTone ?? "gold"
-            return (
-              <article
-                key={member.id}
-                className="group flex flex-col border border-[#e7dcc1]/12 bg-[#0b0907]/90 p-3 transition-colors duration-300 hover:border-[#c9ad74]/50"
+          {filtered.map((member, idx) => (
+            <article key={member.id}>
+              <ArchFrame
+                wall={WALLS[member.frameTone ?? "gold"]}
+                className="border-4 border-haldi"
               >
-                {/* Framed Portrait */}
-                <div
-                  className={`relative aspect-[3/4] w-full overflow-hidden border-[6px] p-1 ${FRAME_STYLES[tone]}`}
-                >
-                  <img
-                    src={member.photoUrl}
-                    alt={`${member.name} — ${member.role}`}
-                    loading={idx < 4 ? "eager" : "lazy"}
-                    decoding="async"
-                    className="h-full w-full object-cover object-top transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.04]"
-                  />
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-transparent"
-                  />
-                  <span className="absolute bottom-2 left-2.5 font-mono text-[9px] tracking-[0.2em] text-amber-200/90 uppercase">
-                    {member.department}
-                  </span>
-                </div>
+                <img
+                  src={member.photoUrl}
+                  alt={member.name}
+                  loading={idx < 4 ? "eager" : "lazy"}
+                  decoding="async"
+                  className="h-full w-full object-cover object-top"
+                />
+              </ArchFrame>
 
-                {/* Member Details */}
-                <div className="mt-3.5 flex flex-1 flex-col justify-between gap-3 px-0.5">
-                  <div>
-                    <h2 className="font-heading text-base font-medium tracking-[0.1em] text-[#e7dcc1] uppercase">
-                      {member.name}
-                    </h2>
-                    <p className="mt-0.5 font-mono text-[11px] tracking-[0.06em] text-[#b4a78a]">
-                      {member.role}
-                    </p>
-                  </div>
+              <h2 className="mt-4 font-heading text-3xl leading-tight text-haldi">
+                {member.name}
+              </h2>
+              <p className="text-lg leading-snug">{member.role}</p>
 
-                  {member.socials && (
-                    <div className="flex items-center gap-3 border-t border-[#e7dcc1]/10 pt-2.5 text-[#9e9278]">
-                      {member.socials.email && (
+              {member.socials && (
+                <ul className="mt-2 flex gap-5 font-bold">
+                  {(
+                    [
+                      ["Email", member.socials.email],
+                      ["LinkedIn", member.socials.linkedin],
+                      ["GitHub", member.socials.github],
+                    ] as const
+                  )
+                    .filter(([, href]) => href && href !== "#")
+                    .map(([label, href]) => (
+                      <li key={label}>
                         <a
-                          href={member.socials.email}
-                          aria-label={`Email ${member.name}`}
-                          className="transition-colors hover:text-amber-300"
+                          href={href}
+                          {...(href?.startsWith("http")
+                            ? { target: "_blank", rel: "noreferrer" }
+                            : {})}
+                          aria-label={`${member.name} on ${label}`}
+                          className="underline decoration-haldi decoration-2 underline-offset-4 hover:text-haldi"
                         >
-                          <Mail className="size-3.5" />
+                          {label}
                         </a>
-                      )}
-                      {member.socials.linkedin && (
-                        <a
-                          href={member.socials.linkedin}
-                          target="_blank"
-                          rel="noreferrer"
-                          aria-label={`${member.name} on LinkedIn`}
-                          className="transition-colors hover:text-amber-300"
-                        >
-                          {/* <Linkedin className="size-3.5" /> */}
-                          Linkedin
-                        </a>
-                      )}
-                      {member.socials.github && (
-                        <a
-                          href={member.socials.github}
-                          target="_blank"
-                          rel="noreferrer"
-                          aria-label={`${member.name} on GitHub`}
-                          className="transition-colors hover:text-amber-300"
-                        >
-                          <Code2 className="size-3.5" />
-                        </a>
-                      )}
-                    </div>
-                  )}
-                </div>
-              </article>
-            )
-          })}
+                      </li>
+                    ))}
+                </ul>
+              )}
+            </article>
+          ))}
         </section>
       </main>
     </div>

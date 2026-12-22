@@ -4,14 +4,13 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
 import gsap from "gsap"
 import type { VideoReel } from "@/data/exhibition"
 import type { PastEventPainting } from "@/data/pastEventPaintings"
-import { createRunnerRugTexture } from "@/lib/webgl/indianDoorAssets"
+import { loadPhotoDoorLeafTextures } from "@/lib/webgl/photorealAssets"
 import {
-  createBlankPortraitCanvasTexture,
-  createCobblestoneFloorTextures,
-  createMedievalStoneTextures,
-  createPaperWallTexture,
-  loadPhotoDoorLeafTextures,
-} from "@/lib/webgl/photorealAssets"
+  createPhotoPoster,
+  createRetroCorridor,
+  RETRO,
+  type PhotoPoster,
+} from "@/lib/webgl/retroCorridor"
 import { renderProceduralVideoFrame } from "@/lib/webgl/proceduralAssets"
 import {
   burningPaperFragmentShader,
@@ -21,7 +20,6 @@ import {
   videoScreenFragmentShader,
   videoScreenVertexShader,
 } from "@/lib/webgl/shaders"
-import { createMonetGarden } from "@/lib/webgl/monetGarden"
 
 export type GatePhase = "closed" | "opening" | "entered"
 
@@ -31,6 +29,9 @@ export interface VideoTelemetry {
   isReady: boolean
   usingProceduralFallback: boolean
 }
+
+/** Where the visitor stands before the doors open: the whole front in frame */
+const GATE_VIEW = { y: 2.4, z: 10.4, lookY: 2.95 }
 
 interface SanctuaryCanvasProps {
   gatePhase: GatePhase
@@ -120,9 +121,9 @@ export function SanctuaryCanvas({
     }
 
     const scene = new THREE.Scene()
-    const fogColor = new THREE.Color("#d5e3d2")
+    const fogColor = new THREE.Color("#2a0f2e")
     scene.background = fogColor
-    scene.fog = new THREE.FogExp2("#d5e3d2", 0.013)
+    scene.fog = new THREE.FogExp2("#2a0f2e", 0.014)
 
     const camera = new THREE.PerspectiveCamera(
       getResponsiveFov(container.clientWidth, container.clientHeight),
@@ -130,7 +131,7 @@ export function SanctuaryCanvas({
       0.1,
       110
     )
-    camera.position.set(0, 2.28, 7.1)
+    camera.position.set(0, GATE_VIEW.y, GATE_VIEW.z)
 
     const renderer = new THREE.WebGLRenderer({
       antialias: !isMobile,
@@ -139,274 +140,107 @@ export function SanctuaryCanvas({
     })
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, maxPixelRatio))
     renderer.setSize(container.clientWidth, container.clientHeight)
-    renderer.toneMapping = THREE.ACESFilmicToneMapping
-    renderer.toneMappingExposure = 1.08
+    renderer.toneMapping = THREE.NeutralToneMapping // keeps painted colours saturated
+    renderer.toneMappingExposure = 1.0
     renderer.shadowMap.enabled = !isMobile
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap
+    renderer.shadowMap.type = THREE.PCFShadowMap
     container.appendChild(renderer.domElement)
 
-    // Physical PBR Environment Reflections for realistic brass, damp stone & wood
+    // Environment reflections for brass, glass and polished tile
     const pmremGenerator = new THREE.PMREMGenerator(renderer)
     const roomEnv = new RoomEnvironment()
     const envRT = pmremGenerator.fromScene(roomEnv, 0.04)
     scene.environment = envRT.texture
-    scene.environmentIntensity = 0.42
+    scene.environmentIntensity = 0.22
     roomEnv.dispose()
 
     // Lighting
-    const hemiLight = new THREE.HemisphereLight("#8dc5ae", "#1f150e", 0.05)
+    const hemiLight = new THREE.HemisphereLight("#fff3e0", "#7a3a3a", 0.85)
     scene.add(hemiLight)
 
-    const entrySunLight = new THREE.DirectionalLight("#ffd399", 0.1)
-    entrySunLight.position.set(-2.4, 7.2, 6.8)
+    const entrySunLight = new THREE.DirectionalLight("#fff0d2", 2.3)
+    entrySunLight.position.set(-5, 8.6, 9.5)
     entrySunLight.castShadow = !isMobile
-    entrySunLight.shadow.mapSize.set(isMobile ? 512 : 1024, isMobile ? 512 : 1024)
+    entrySunLight.shadow.mapSize.set(isMobile ? 512 : 2048, isMobile ? 512 : 2048)
     entrySunLight.shadow.camera.near = 1
-    entrySunLight.shadow.camera.far = 26
+    entrySunLight.shadow.camera.far = 30
+    entrySunLight.shadow.camera.left = -8
+    entrySunLight.shadow.camera.right = 8
+    entrySunLight.shadow.camera.top = 9
+    entrySunLight.shadow.camera.bottom = -4
     entrySunLight.shadow.bias = -0.0005
     scene.add(entrySunLight)
 
-    const lanternLight = new THREE.PointLight("#d35c23", 16, 0, 5.45)
-    lanternLight.position.set(2.85, 3.7, 0.95)
+    const lanternLight = new THREE.PointLight("#ffd29a", 18, 0, 2)
+    lanternLight.position.set(1.4, 4.3, 3.2)
     lanternLight.castShadow = !isMobile
     lanternLight.shadow.bias = -0.001
     scene.add(lanternLight)
 
-    // Alley Sconce Lights casting warm pools along the medieval pillars & paintings
+    // Hundi lanterns hung mid-bay, one warm pool of light per bay
     const sconceLights: THREE.PointLight[] = []
     const sconcePositions: [number, number, number][] = [
-      [-3.7, 3.3, -6.5],
-      [3.7, 3.3, -11.5],
-      [-3.7, 3.3, -16.5],
-      [3.7, 3.3, -21.5],
-      [-3.7, 3.3, -26.5],
+      [1.7, 4.35, -6.6],
+      [-1.7, 4.35, -11.4],
+      [1.7, 4.35, -16.2],
+      [-1.7, 4.35, -21.0],
+      [1.7, 4.35, -25.8],
     ]
     sconcePositions.forEach(([x, y, z]) => {
-      const l = new THREE.PointLight("#d87a2e", 9.5, 0, 1.5)
+      const l = new THREE.PointLight("#ffdcae", 13, 0, 1.5)
       l.position.set(x, y, z)
       scene.add(l)
       sconceLights.push(l)
     })
+
+    // Travels with the visitor so boards and posters ahead stay readable
+    const visitorLight = new THREE.PointLight("#fff1d8", 9, 14, 1.4)
+    scene.add(visitorLight)
 
     // Fire light pulsing at the Burning Paper Wall
     const burnLight = new THREE.PointLight("#ff6e1a", 0, 18, 1.4)
     burnLight.position.set(0, 2.4, -30.2)
     scene.add(burnLight)
 
-    // Textures & Photorealistic PBR Materials
-    const rugTexture = createRunnerRugTexture()
+    // The painted corridor: walls, arches, pillars, floor, canopy, props
     const leftDoorTex = loadPhotoDoorLeafTextures("left")
     const rightDoorTex = loadPhotoDoorLeafTextures("right")
-    const stoneWallTex = createMedievalStoneTextures(6, 2)
-    const cobbleTex = createCobblestoneFloorTextures(3, 14)
-    const paperWallTex = createPaperWallTexture()
-    const textureLoader = new THREE.TextureLoader()
-
-    const wallTextNormal = textureLoader.load("textures/wall_normal.jpg")
-    const wallTextColour = textureLoader.load("textures/wall_colour.jpg")
-    const wallTextRoughness = textureLoader.load("textures/wall_roughness.jpg")
-
-    const GatewallTextNormal = textureLoader.load("textures/gate_wall_normal.jpg")
-    const GatewallTextColour = textureLoader.load("textures/gate_wall_colour.jpg")
-    const GatewallTextRoughness = textureLoader.load("textures/gate_wall_roughness.jpg")
-
-    const pillarBaseColor = textureLoader.load("textures/Flagstone_Floor_001_basecolor.png")
-    const pillarNormal = textureLoader.load("textures/Flagstone_Floor_001_normal.png")
-    const pillarRoughness = textureLoader.load("textures/Flagstone_Floor_001_roughness.png")
-    const pillarAmbientOcclusion = textureLoader.load("textures/Flagstone_Floor_001_ambientOcclusion.png")
-    const pillarHeight = textureLoader.load("textures/Flagstone_Floor_001_height.png")
-
-
-    function setupWallTextures(
-      colour: THREE.Texture<HTMLImageElement, THREE.TextureEventMap>,
-      normal: THREE.Texture<HTMLImageElement, THREE.TextureEventMap>,
-      roughness: THREE.Texture<HTMLImageElement, THREE.TextureEventMap>,
-      repeatX = 10,
-      repeatY = 5,
-      ao?: THREE.Texture<HTMLImageElement, THREE.TextureEventMap>,
-      height?: THREE.Texture<HTMLImageElement, THREE.TextureEventMap>
-    ) {
-      const textures = [colour, normal, roughness, ao, height]
-      colour.colorSpace = THREE.SRGBColorSpace
-
-      textures.forEach((texture) => {
-        if (!texture) return
-        texture.wrapS = THREE.RepeatWrapping
-        texture.wrapT = THREE.RepeatWrapping
-        texture.repeat.set(repeatX, repeatY)
-        texture.needsUpdate = true
-      })
-
-      return { colour, normal, roughness, ao, height }
-    }
-
-
-    const wallTextures = setupWallTextures(
-      wallTextColour,
-      wallTextNormal,
-      wallTextRoughness,
-      3,
-      3
+    const endPosterTex = new THREE.TextureLoader().load(
+      "/textures/retro/end-poster.webp"
     )
+    endPosterTex.colorSpace = THREE.SRGBColorSpace
+    endPosterTex.anisotropy = 4
 
-    const gateWallTextures = setupWallTextures(
-      GatewallTextColour,
-      GatewallTextNormal,
-      GatewallTextRoughness,
-      1,
-      1
-    )
-
-    
-    const pillarTextures = setupWallTextures(
-        pillarBaseColor,
-        pillarNormal,
-        pillarRoughness,
-        10,
-        5,
-        pillarAmbientOcclusion,
-        pillarHeight
-      )
-
-    // const plasterMat = new THREE.MeshStandardMaterial({
-    //   map: gateWallTextures.colour,
-    //   normalMap: gateWallTextures.normal,
-    //   roughnessMap: gateWallTextures.roughness,
-    //   roughness: 0.86,
-    //   metalness: 0.04,
-    // })
-
-    // const stoneWallMat = new THREE.MeshStandardMaterial({
-    //   map: wallTextures.colour,
-    //   color: 0xffffff,
-    //   normalMap: wallTextures.normal,
-    //   bumpMap: stoneWallTex.bumpMap,
-    //   bumpScale: 0.07,
-    //   roughnessMap: wallTextures.roughness,
-    //   roughness: 0.88,
-    //   metalness: 0.06,
-    // })
-    // const pillarMat = new THREE.MeshStandardMaterial({
-    //   map: pillarTextures.colour,
-    //   color: 0xffffff,
-    //   normalMap: pillarTextures.normal,
-    //   aoMap: pillarTextures.ao,
-    //   displacementMap: pillarTextures.height,
-    //   displacementScale: 0.05,
-    //   roughnessMap: pillarTextures.roughness,
-    //   roughness: 0.88,
-    //   metalness: 0.06,
-    // })
-
-    const plasterMat = new THREE.MeshStandardMaterial({
-      map: wallTextures.colour,
-      color: 0xffffff,
-      normalMap: wallTextures.normal,
-      bumpMap: stoneWallTex.bumpMap,
-      bumpScale: 0.07,
-      roughnessMap: wallTextures.roughness,
-      roughness: 0.88,
-      metalness: 0.06,
+    const corridor = createRetroCorridor({
+      isMobile,
+      maxAnisotropy: renderer.capabilities.getMaxAnisotropy(),
+      lanternPositions: sconcePositions,
     })
+    scene.add(corridor.object)
+    const { wallPaint, timber, brass: brassMat } = corridor
 
-  const stoneWallMat = new THREE.MeshStandardMaterial({
-      map: pillarTextures.colour,
-      color: 0xffffff,
-      normalMap: pillarTextures.normal,
-      aoMap: pillarTextures.ao,
-      displacementMap: pillarTextures.height,
-      displacementScale: 0.05,
-      roughnessMap: pillarTextures.roughness,
-      roughness: 0.88,
-      metalness: 0.06,
-    })
-
-    const pillarMat =  new THREE.MeshStandardMaterial({
-      map: gateWallTextures.colour,
-      normalMap: gateWallTextures.normal,
-      roughnessMap: gateWallTextures.roughness,
-      roughness: 0.86,
-      metalness: 0.04,
-    })
-
-
-
-    const cobbleMat = new THREE.MeshStandardMaterial({
-      map: cobbleTex.map,
-      bumpMap: cobbleTex.bumpMap,
-      bumpScale: 0.08,
-      roughnessMap: cobbleTex.roughnessMap,
-      roughness: 0.72,
-      metalness: 0.14,
-    })
-
-    const agedTimberMat = new THREE.MeshStandardMaterial({
-      color: "#2e1e13",
-      roughness: 0.75,
-      metalness: 0.08,
-    })
-
-    const brassMat = new THREE.MeshStandardMaterial({
-      color: "#d9a64e",
-      roughness: 0.24,
-      metalness: 0.9,
-    })
-
-    const wroughtIronMat = new THREE.MeshStandardMaterial({
-      color: "#1b1918",
-      roughness: 0.48,
-      metalness: 0.78,
-    })
-
-    // 1. Wet Cobblestone Alley Floor & Woven Entry Rug
-    const floorMesh = new THREE.Mesh(new THREE.PlaneGeometry(18, 58), cobbleMat)
-    floorMesh.rotation.x = -Math.PI / 2
-    floorMesh.position.set(0, 0, -18)
-    floorMesh.receiveShadow = true
-    scene.add(floorMesh)
-
-    const rugMesh = new THREE.Mesh(
-      new THREE.PlaneGeometry(2.85, 6.2),
-      new THREE.MeshStandardMaterial({
-        map: rugTexture,
-        roughness: 0.94,
-        metalness: 0.02,
-      })
-    )
-    rugMesh.rotation.x = -Math.PI / 2
-    rugMesh.position.set(0, 0.015, 3.6)
-    rugMesh.receiveShadow = true
-    scene.add(rugMesh)
-
-    // 2. Photorealistic Old Indian Door Alcove (z = 0)
+    // Door alcove (z = 0): wall thickness behind the painted front, and the frame
     const gateGroup = new THREE.Group()
 
-    const leftEntryWall = new THREE.Mesh(new THREE.BoxGeometry(10, 9.5, 0.8), plasterMat)
+    const leftEntryWall = new THREE.Mesh(new THREE.BoxGeometry(10, 9.5, 0.8), wallPaint)
     leftEntryWall.position.set(-6.75, 4.75, 0)
     leftEntryWall.receiveShadow = true
-    const rightEntryWall = new THREE.Mesh(new THREE.BoxGeometry(10, 9.5, 0.8), plasterMat)
-    rightEntryWall.position.set(6.75, 4.75, 0)
-    rightEntryWall.receiveShadow = true
-    const topEntryWall = new THREE.Mesh(new THREE.BoxGeometry(4.2, 4.2, 0.8), plasterMat)
+    const rightEntryWall = leftEntryWall.clone()
+    rightEntryWall.position.x = 6.75
+    const topEntryWall = new THREE.Mesh(new THREE.BoxGeometry(4.2, 4.2, 0.8), wallPaint)
     topEntryWall.position.set(0, 7.05, 0)
     topEntryWall.receiveShadow = true
     gateGroup.add(leftEntryWall, rightEntryWall, topEntryWall)
 
-    const archHeader = new THREE.Mesh(new THREE.BoxGeometry(3.9, 0.32, 0.9), plasterMat)
-    archHeader.position.set(0, 4.98, 0.04)
-    const leftJamb = new THREE.Mesh(new THREE.BoxGeometry(0.18, 4.88, 0.42), agedTimberMat)
+    const leftJamb = new THREE.Mesh(new THREE.BoxGeometry(0.18, 4.88, 0.96), timber)
     leftJamb.position.set(-1.76, 2.44, 0.04)
     const rightJamb = leftJamb.clone()
     rightJamb.position.x = 1.76
-    const topJamb = new THREE.Mesh(new THREE.BoxGeometry(3.7, 0.16, 0.42), agedTimberMat)
-    topJamb.position.set(0, 4.86, 0.04)
-    const sill = new THREE.Mesh(new THREE.BoxGeometry(3.7, 0.08, 0.48), agedTimberMat)
+    const topJamb = new THREE.Mesh(new THREE.BoxGeometry(3.7, 0.18, 0.96), timber)
+    topJamb.position.set(0, 4.93, 0.04)
+    const sill = new THREE.Mesh(new THREE.BoxGeometry(3.7, 0.08, 0.6), timber)
     sill.position.set(0, 0.04, 0.06)
-    gateGroup.add(archHeader, leftJamb, rightJamb, topJamb, sill)
-
-    const monetGarden = createMonetGarden({
-      reflectorSize: isMobile ? 256 : 512,
-    })
+    gateGroup.add(leftJamb, rightJamb, topJamb, sill)
 
     const buildPhotorealDoorLeaf = (
       side: "left" | "right",
@@ -425,6 +259,7 @@ export function SanctuaryCanvas({
 
       const faceMat = new THREE.MeshStandardMaterial({
         map: textures.map,
+        color: new THREE.Color(0.85, 1.35, 1.4), // lift the photo to peacock teal
         bumpMap: textures.bumpMap,
         bumpScale: 0.055,
         roughnessMap: textures.roughnessMap,
@@ -451,15 +286,6 @@ export function SanctuaryCanvas({
       slab.receiveShadow = true
       pivot.add(slab)
 
-      const knockerX = side === "left" ? offsetX + 0.34 : offsetX - 0.34
-      const ring = new THREE.Mesh(
-        new THREE.TorusGeometry(0.11, 0.017, 12, 24),
-        brassMat
-      )
-      ring.position.set(knockerX, 2.02, 0.095)
-      ring.castShadow = true
-      pivot.add(ring)
-
       return pivot
     }
 
@@ -476,185 +302,62 @@ export function SanctuaryCanvas({
     seamGlow.position.set(0, 2.42, 0.14)
     gateGroup.add(seamGlow)
 
-    const lanternGroup = new THREE.Group()
-    lanternGroup.position.set(2.82, 3.75, 0.65)
-    const chain = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 1.6, 8), wroughtIronMat)
-    chain.position.y = 0.95
-    const lanternCap = new THREE.Mesh(new THREE.ConeGeometry(0.23, 0.22, 6), wroughtIronMat)
-    lanternCap.position.y = 0.24
-    const lanternCore = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.13, 0.11, 0.34, 6),
-      new THREE.MeshBasicMaterial({ color: "#ffd98e" })
-    )
-    const lanternBase = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.1, 0.1, 6), wroughtIronMat)
-    lanternBase.position.y = -0.2
-    lanternGroup.add(chain, lanternCap, lanternCore, lanternBase)
-    gateGroup.add(lanternGroup)
-
     scene.add(gateGroup)
 
-    // 3. Photorealistic Medieval Sanctuary Alley, Walls, Carved Pillars & Overhead Vault Arches
-    const alleyGroup = new THREE.Group()
+    // Event photos, painted up as film posters and tilted towards the visitor
+    const posters = new Map<string, { poster: PhotoPoster; currentUrl: string | null }>()
+    const frameColors = [RETRO.katha]
+    const posterResources: { dispose: () => void }[] = []
 
-    const leftAlleyWall = new THREE.Mesh(new THREE.BoxGeometry(0.7, 7.6, 36), stoneWallMat)
-    leftAlleyWall.position.set(-4.65, 3.8, -17.5)
-    leftAlleyWall.receiveShadow = true
-    const rightAlleyWall = new THREE.Mesh(new THREE.BoxGeometry(0.7, 7.6, 36), stoneWallMat)
-    rightAlleyWall.position.set(4.65, 3.8, -17.5)
-    rightAlleyWall.receiveShadow = true
-    const ceilingMesh = new THREE.Mesh(new THREE.PlaneGeometry(10, 36), stoneWallMat)
-    ceilingMesh.rotation.x = Math.PI / 2
-    ceilingMesh.position.set(0, 7.2, -17.5)
-    alleyGroup.add(leftAlleyWall, rightAlleyWall, ceilingMesh)
-    alleyGroup.add(monetGarden.object)
-
-    const pillarZPositions = [-4.2, -9.0, -13.8, -18.6, -23.4, -28.2]
-    const buildCarvedPillar = (px: number, pz: number) => {
-      const pGroup = new THREE.Group()
-      pGroup.position.set(px, 0, pz)
-
-      const plinthBase = new THREE.Mesh(new THREE.BoxGeometry(1.02, 0.44, 1.02), pillarMat)
-      plinthBase.position.y = 0.22
-      plinthBase.castShadow = true
-      plinthBase.receiveShadow = true
-
-      const torusBase = new THREE.Mesh(new THREE.TorusGeometry(0.4, 0.08, 12, 24), pillarMat)
-      torusBase.rotation.x = Math.PI / 2
-      torusBase.position.y = 0.48
-
-      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.38, 4.75, 20), pillarMat)
-      shaft.position.y = 2.86
-      shaft.castShadow = true
-      shaft.receiveShadow = true
-
-      const neckRing = new THREE.Mesh(new THREE.TorusGeometry(0.35, 0.055, 10, 22), pillarMat)
-      neckRing.rotation.x = Math.PI / 2
-      neckRing.position.y = 5.2
-
-      const capital = new THREE.Mesh(new THREE.CylinderGeometry(0.56, 0.34, 0.45, 8), pillarMat)
-      capital.position.y = 5.45
-      capital.castShadow = true
-
-      const abacus = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.22, 1.06), pillarMat)
-      abacus.position.y = 5.76
-      abacus.castShadow = true
-
-      pGroup.add(plinthBase, torusBase, shaft, neckRing, capital, abacus)
-      return pGroup
-    }
-
-    pillarZPositions.forEach((pz) => {
-      alleyGroup.add(buildCarvedPillar(-3.72, pz))
-      alleyGroup.add(buildCarvedPillar(3.72, pz))
-
-      const vaultArch = new THREE.Mesh(
-        new THREE.TorusGeometry(3.72, 0.24, 12, 32, Math.PI),
-        pillarMat
-      )
-      vaultArch.position.set(0, 5.75, pz)
-      vaultArch.castShadow = true
-      alleyGroup.add(vaultArch)
-    })
-
-    sconcePositions.forEach(([x, y, z]) => {
-      const sign = x < 0 ? -1 : 1
-      const bracket = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.06, 0.06), wroughtIronMat)
-      bracket.position.set(x + sign * 0.28, y, z)
-      const lamp = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.08, 0.06, 0.24, 6),
-        new THREE.MeshBasicMaterial({ color: "#ffc973" })
-      )
-      lamp.position.set(x, y - 0.14, z)
-      alleyGroup.add(bracket, lamp)
-    })
-
-    scene.add(alleyGroup)
-
-    // 4. Sanctuary-like Alley Dynamic Past-Event Portrait Paintings
-    const blankTextures: THREE.CanvasTexture[] = []
-    const loadedDynamicTextures: THREE.Texture[] = []
-    const paintingMeshes = new Map<
-      string,
-      {
-        material: THREE.MeshStandardMaterial
-        blankTex: THREE.CanvasTexture
-        currentUrl: string | null
-      }
-    >()
-    const paintingLoader = new THREE.TextureLoader()
-    paintingLoader.setCrossOrigin("anonymous")
-
-    paintings.forEach((art) => {
+    paintings.forEach((art, i) => {
+      const side = art.side === "left" ? -1 : 1
       const frameGroup = new THREE.Group()
-      const isLeft = art.side === "left"
-      frameGroup.position.set(isLeft ? -4.16 : 4.16, 2.38, art.z)
-      frameGroup.rotation.y = isLeft ? Math.PI / 2 : -Math.PI / 2
+      frameGroup.position.set(side * 3.98, 2.5, art.z)
+      frameGroup.rotation.y = -side * (Math.PI / 2 - 0.24)
 
-      const blankTex = createBlankPortraitCanvasTexture(art.slotLabel)
-      blankTextures.push(blankTex)
-
-      const canvasMat = new THREE.MeshStandardMaterial({
-        map: blankTex,
-        roughness: 0.72,
-        metalness: 0.04,
+      const poster = createPhotoPoster(art.title, i)
+      const posterMat = new THREE.MeshStandardMaterial({
+        map: poster.texture,
+        roughness: 0.7,
       })
-
-      const canvasMesh = new THREE.Mesh(new THREE.PlaneGeometry(1.75, 2.35), canvasMat)
-      canvasMesh.position.z = 0.05
-      canvasMesh.receiveShadow = true
-      frameGroup.add(canvasMesh)
-
-      const outerFrame = new THREE.Mesh(
-        new THREE.BoxGeometry(1.98, 2.58, 0.09),
-        agedTimberMat
-      )
-      outerFrame.castShadow = true
-      const innerGoldTrim = new THREE.Mesh(
-        new THREE.BoxGeometry(1.84, 2.44, 0.095),
-        brassMat
-      )
-      const plaque = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.12, 0.03), brassMat)
-      plaque.position.set(0, -1.42, 0.04)
-      const lightBar = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.05, 0.22), brassMat)
-      lightBar.position.set(0, 1.38, 0.14)
-
-      frameGroup.add(outerFrame, innerGoldTrim, plaque, lightBar)
+      const posterMesh = new THREE.Mesh(new THREE.PlaneGeometry(1.86, 2.48), posterMat)
+      posterMesh.position.z = 0.062
+      const woodMat = new THREE.MeshStandardMaterial({
+        color: frameColors[i % frameColors.length],
+        roughness: 0.6,
+      })
+      const wood = new THREE.Mesh(new THREE.BoxGeometry(2.1, 2.72, 0.1), woodMat)
+      wood.castShadow = true
+      const trim = new THREE.Mesh(new THREE.BoxGeometry(1.94, 2.56, 0.112), brassMat)
+      frameGroup.add(wood, trim, posterMesh)
       scene.add(frameGroup)
 
-      paintingMeshes.set(art.id, {
-        material: canvasMat,
-        blankTex,
-        currentUrl: null,
-      })
+      posters.set(art.id, { poster, currentUrl: null })
+      posterResources.push(
+        poster.texture,
+        posterMat,
+        woodMat,
+        posterMesh.geometry,
+        wood.geometry,
+        trim.geometry
+      )
     })
 
     const syncPaintings = (items: PastEventPainting[]) => {
       items.forEach((item) => {
-        const entry = paintingMeshes.get(item.id)
-        if (!entry) return
-        if (entry.currentUrl === item.imageUrl) return
+        const entry = posters.get(item.id)
+        if (!entry || entry.currentUrl === item.imageUrl) return
         entry.currentUrl = item.imageUrl
-
         if (!item.imageUrl) {
-          entry.material.map = entry.blankTex
-          entry.material.needsUpdate = true
+          entry.poster.setImage(null)
           return
         }
-
-        paintingLoader.load(
-          item.imageUrl,
-          (tex) => {
-            tex.colorSpace = THREE.SRGBColorSpace
-            loadedDynamicTextures.push(tex)
-            entry.material.map = tex
-            entry.material.needsUpdate = true
-          },
-          undefined,
-          () => {
-            entry.material.map = entry.blankTex
-            entry.material.needsUpdate = true
-          }
-        )
+        const img = new Image()
+        img.crossOrigin = "anonymous"
+        img.onload = () => {
+          if (entry.currentUrl === item.imageUrl) entry.poster.setImage(img)
+        }
+        img.src = item.imageUrl
       })
     }
     syncPaintings(paintings)
@@ -712,13 +415,13 @@ export function SanctuaryCanvas({
 
     // 6. Final Paper Wall at the End of the Alley (z = -31.8) with GLSL Burn-Off Shader
     const paperUniforms = {
-      uTexture: { value: paperWallTex },
+      uTexture: { value: endPosterTex },
       uTime: { value: 0 },
       uBurn: { value: 0 },
     }
     const paperGeo = new THREE.PlaneGeometry(
       7.6,
-      7.8,
+      7.2,
       isMobile ? 24 : 48,
       isMobile ? 18 : 36
     )
@@ -730,49 +433,19 @@ export function SanctuaryCanvas({
       side: THREE.DoubleSide,
     })
     const paperWallMesh = new THREE.Mesh(paperGeo, paperMat)
-    paperWallMesh.position.set(0, 2.85, -31.6)
+    paperWallMesh.position.set(0, 3.55, -31.6)
     scene.add(paperWallMesh)
 
-    const finalArchFrame = new THREE.Mesh(
-      new THREE.TorusGeometry(3.85, 0.34, 14, 36, Math.PI),
-      pillarMat
-    )
-    finalArchFrame.position.set(0, 5.75, -31.6)
-    scene.add(finalArchFrame)
-        // Recessed dark stone end wall tucked seamlessly inside the existing alley (ends at z = -35.5)
-    const backWallGeo = new THREE.PlaneGeometry(9.4, 7.6)
-    // Match brick horizontal scale to the 36-unit alley walls (9.4 / 36 ≈ 0.26)
-    const backUv = backWallGeo.attributes.uv
-    for (let i = 0; i < backUv.count; i++) {
-      backUv.setX(i, backUv.getX(i) * 0.26)
-    }
-
-    const backWallMat = new THREE.MeshStandardMaterial({
-      map: wallTextures.colour,
-      normalMap: wallTextures.normal,
-      roughnessMap: wallTextures.roughness,
-      color: "#3b2c20",     // Deep warm stone tint
-      roughness: 0.94,
-      metalness: 0.04,
-      envMapIntensity: 0.0, // Kills the grey RoomEnvironment wash
-      fog: false,           // Kills the sage #d5e3d2 fog tint
-    })
-
-    const backWall = new THREE.Mesh(backWallGeo, backWallMat)
-    backWall.position.set(0, 3.8, -35.2)
-    backWall.receiveShadow = true
-    scene.add(backWall)
-
     // Real soft-edged warm spotlight tucked just behind the paper wall (z = -31.6)
-    const sanctumSpot = new THREE.SpotLight("#d99a4e", 32, 10, Math.PI / 3.8, 1, 2)
+    const sanctumSpot = new THREE.SpotLight("#ffd9a0", 60, 10, Math.PI / 3.8, 1, 2)
     sanctumSpot.position.set(0, 5.4, -31.8)
     sanctumSpot.target.position.set(0, 2.5, -35.2)
     scene.add(sanctumSpot)
     scene.add(sanctumSpot.target)
 
 
-    // 7. Floating Warm Embers & Dust Motes
-    const particleCount = isMobile ? 160 : 360
+    // 7. Marigold petals drifting down
+    const particleCount = isMobile ? 40 : 90
     const particlePos = new Float32Array(particleCount * 3)
     const particleScales = new Float32Array(particleCount)
     const particlePhases = new Float32Array(particleCount)
@@ -791,7 +464,7 @@ export function SanctuaryCanvas({
     const particleUniforms = {
       uTime: { value: 0 },
       uPixelRatio: { value: Math.min(window.devicePixelRatio, maxPixelRatio) },
-      uColor: { value: new THREE.Color("#f5aa4c") },
+      uColor: { value: new THREE.Color("#ff9a1f") },
     }
     const particleMat = new THREE.ShaderMaterial({
       uniforms: particleUniforms,
@@ -799,7 +472,6 @@ export function SanctuaryCanvas({
       fragmentShader: particleFragmentShader,
       transparent: true,
       depthWrite: false,
-      blending: THREE.AdditiveBlending,
     })
     const particles = new THREE.Points(particleGeo, particleMat)
     scene.add(particles)
@@ -921,7 +593,7 @@ export function SanctuaryCanvas({
     videoEl.addEventListener("error", handleVideoError)
     loadReel(activeReel)
 
-    // Camera Spline Path walking down the Medieval Sanctuary Alley up to the Paper Wall
+    // Camera path down the corridor, up to the painted end poster
     const alleyPath = new THREE.CatmullRomCurve3([
       new THREE.Vector3(0, 2.28, -3.6),
       new THREE.Vector3(0.32, 2.25, -10.5),
@@ -932,10 +604,10 @@ export function SanctuaryCanvas({
 
     const gateAnimState = {
       camX: 0,
-      camY: 2.28,
-      camZ: 7.1,
+      camY: GATE_VIEW.y,
+      camZ: GATE_VIEW.z,
       lookX: 0,
-      lookY: 2.35,
+      lookY: GATE_VIEW.lookY,
       lookZ: 0,
       doorAngle: 0,
       seamOpacity: 0.32,
@@ -986,10 +658,10 @@ export function SanctuaryCanvas({
           gateAnimState,
           {
             camX: 0,
-            camY: 2.28,
-            camZ: 7.1,
+            camY: GATE_VIEW.y,
+            camZ: GATE_VIEW.z,
             lookX: 0,
-            lookY: 2.35,
+            lookY: GATE_VIEW.lookY,
             lookZ: 0,
             duration: 1.75,
             ease: "power2.inOut",
@@ -1083,7 +755,7 @@ export function SanctuaryCanvas({
       lanternLight.intensity =
         15.5 + Math.sin(elapsed * 5.2) * 0.85 + Math.cos(elapsed * 8.7) * 0.45
       sconceLights.forEach((light, i) => {
-        light.intensity = 9.0 + Math.sin(elapsed * 4.4 + i * 1.7) * 0.75
+        light.intensity = 12 + Math.sin(elapsed * 4.4 + i * 1.7) * 0.7
       })
 
       leftDoorPivot.rotation.y = gateAnimState.doorAngle
@@ -1097,8 +769,8 @@ export function SanctuaryCanvas({
 
       const phase = gatePhaseRef.current
 
-      monetGarden.update(elapsed)
-      monetGarden.setWaterVisible(phase !== "closed")
+      corridor.update(elapsed, screenUniforms.uReveal.value)
+      corridor.setReflectionVisible(phase !== "closed")
 
       if (phase === "entered") {
         if (seekRequestRef.current !== null) {
@@ -1251,6 +923,11 @@ export function SanctuaryCanvas({
         camera.lookAt(lookTarget)
       }
 
+      visitorLight.position.set(
+        camera.position.x,
+        camera.position.y + 0.9,
+        camera.position.z - 0.4
+      )
       renderer.render(scene, camera)
     }
 
@@ -1269,38 +946,17 @@ export function SanctuaryCanvas({
       videoEl.pause()
       videoEl.removeAttribute("src")
       videoEl.load()
-      monetGarden.dispose()
+      corridor.dispose()
       videoTexture.dispose()
       procTexture.dispose()
-      rugTexture.dispose()
-      wallTextColour.dispose()
-      wallTextNormal.dispose()
-      wallTextRoughness.dispose()
-      GatewallTextColour.dispose()
-      GatewallTextNormal.dispose()
-      GatewallTextRoughness.dispose()
-      pillarBaseColor.dispose()
-      pillarNormal.dispose()
-      pillarRoughness.dispose()
-      pillarAmbientOcclusion.dispose()
-      pillarHeight.dispose()
       leftDoorTex.map.dispose()
       leftDoorTex.bumpMap.dispose()
       leftDoorTex.roughnessMap.dispose()
       rightDoorTex.map.dispose()
       rightDoorTex.bumpMap.dispose()
       rightDoorTex.roughnessMap.dispose()
-      stoneWallTex.map.dispose()
-      stoneWallTex.bumpMap.dispose()
-      stoneWallTex.roughnessMap.dispose()
-      cobbleTex.map.dispose()
-      cobbleTex.bumpMap.dispose()
-      cobbleTex.roughnessMap.dispose()
-      paperWallTex.dispose()
-      backWallGeo.dispose()
-      backWallMat.dispose()
-      blankTextures.forEach((t) => t.dispose())
-      loadedDynamicTextures.forEach((t) => t.dispose())
+      endPosterTex.dispose()
+      posterResources.forEach((r) => r.dispose())
       screenGeometry.dispose()
       screenMaterial.dispose()
       paperGeo.dispose()
@@ -1347,8 +1003,8 @@ export function SanctuaryCanvas({
   return (
     <div
       ref={containerRef}
-      className="fixed inset-0 z-0 h-lvh  bg-[#0e0906]"
-      aria-label="Interactive WebGL Photorealistic Gate & Medieval Sanctuary Alley"
+      className="fixed inset-0 z-0 h-lvh  bg-[#2a0f2e]"
+      aria-label="Walk-through 3D corridor of a painted haveli and cinema"
     />
   )
 }

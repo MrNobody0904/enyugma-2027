@@ -1,9 +1,6 @@
-@import url('https://fonts.googleapis.com/css2?family=New+Rocker&display=swap');
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
-@import "@fontsource-variable/oxanium";
-@import "@fontsource-variable/montserrat";
 
 
 @font-face {
@@ -14,15 +11,60 @@
   font-display: swap;
 }
 
-/* @font-face {
-  font-family: "uniText";
-  src: url('https://fonts.googleapis.com/css2?family=UnifrakturMaguntia&display=swap');
+/* Yatra One: display, drawn from hand-painted Mumbai railway signs. Mukta: text. */
+@font-face {
+  font-family: "Yatra One";
+  src: url("/fonts/yatra-one-devanagari-400-normal.woff2") format("woff2");
   font-weight: 400;
   font-style: normal;
-} */
+  font-display: swap;
+  unicode-range: U+0900-097F, U+1CD0-1CF9, U+200C-200D, U+20A8, U+20B9, U+25CC, U+A830-A839, U+A8E0-A8FF;
+}
 
+@font-face {
+  font-family: "Yatra One";
+  src: url("/fonts/yatra-one-latin-400-normal.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212;
+}
 
+@font-face {
+  font-family: "Mukta";
+  src: url("/fonts/mukta-devanagari-400-normal.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0900-097F, U+1CD0-1CF9, U+200C-200D, U+20A8, U+20B9, U+25CC, U+A830-A839, U+A8E0-A8FF;
+}
 
+@font-face {
+  font-family: "Mukta";
+  src: url("/fonts/mukta-latin-400-normal.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212;
+}
+
+@font-face {
+  font-family: "Mukta";
+  src: url("/fonts/mukta-devanagari-700-normal.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0900-097F, U+1CD0-1CF9, U+200C-200D, U+20A8, U+20B9, U+25CC, U+A830-A839, U+A8E0-A8FF;
+}
+
+@font-face {
+  font-family: "Mukta";
+  src: url("/fonts/mukta-latin-700-normal.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212;
+}
 
 @custom-variant dark (&:is(.dark *));
 
@@ -97,10 +139,21 @@
 
 @theme inline {
     --font-kashi: "kashi", sans-serif;
-    --font-unitext: "New Rocker", system-ui;
-    --font-sans: 'Oxanium Variable', sans-serif;
-    --font-heading: 'Montserrat Variable', sans-serif;
-    --font-serif: 'Cormorant Garamond', Georgia, serif;
+    --font-sans: "Mukta", system-ui, sans-serif;
+    --font-heading: "Yatra One", "Mukta", serif;
+    --font-serif: "Yatra One", "Mukta", serif;
+    --font-unitext: "Yatra One", "Mukta", serif;
+    /* Retro-India paint box */
+    --color-neel: #1f3a86;
+    --color-neel-deep: #15255c;
+    --color-haldi: #f2b021;
+    --color-ochre: #d0902c;
+    --color-sindoor: #c8321f;
+    --color-katha: #5a1420;
+    --color-katha-deep: #35090f;
+    --color-rani: #c9216a;
+    --color-mor: #0f7365;
+    --color-malai: #f9e9c0;
     --color-sidebar-ring: var(--sidebar-ring);
     --color-sidebar-border: var(--sidebar-border);
     --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -154,6 +207,90 @@
   html {
     @apply font-sans;
     scrollbar-width: thin;
-    scrollbar-color: rgba(217, 179, 108, 0.35) transparent;
+    scrollbar-color: #c8321f #35090f;
     }
+}
+
+@layer components {
+  /* Painted tin plate: every button on the site */
+  .plate {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 2.5rem;
+    padding: 0.35rem 1rem 0.25rem;
+    border: 2px solid var(--plate-edge, #35090f);
+    border-radius: 4px;
+    background: var(--plate-bg, #f2b021);
+    color: var(--plate-ink, #35090f);
+    font-family: var(--font-heading);
+    font-size: 1rem;
+    line-height: 1.2;
+    white-space: nowrap;
+    box-shadow: 3px 3px 0 var(--plate-shade, #35090f);
+    transition:
+      transform 120ms ease-out,
+      box-shadow 120ms ease-out,
+      background-color 120ms ease-out;
+  }
+  .plate:hover:not(:disabled) {
+    background: var(--plate-hover, #ffcb4d);
+  }
+  .plate:active:not(:disabled) {
+    transform: translate(3px, 3px);
+    box-shadow: 0 0 0 var(--plate-shade, #35090f);
+  }
+  .plate-malai {
+    --plate-bg: #f9e9c0;
+    --plate-hover: #fff6dc;
+  }
+  .plate-sindoor {
+    --plate-bg: #c8321f;
+    --plate-hover: #dc4630;
+    --plate-ink: #fff3d4;
+  }
+
+  /* Hand-lettered sign text with a solid block shade */
+  .signpaint {
+    font-family: var(--font-heading);
+    font-weight: 400;
+    color: var(--sign-ink, #f2b021);
+    text-shadow:
+      0.015em 0.015em 0 var(--sign-shade, #c8321f),
+      0.03em 0.03em 0 var(--sign-shade, #c8321f),
+      0.045em 0.045em 0 var(--sign-shade, #c8321f),
+      0.06em 0.06em 0 var(--sign-shade, #c8321f),
+      0.075em 0.075em 0 var(--sign-shade, #c8321f);
+  }
+
+  /* Sarp ladi, the snake-chain border of Bhagalpur's Manjusha painting */
+  .manjusha-strip {
+    height: 16px;
+    background: url("/textures/retro/manjusha-border.webp") left center / auto 100%
+      repeat-x;
+  }
+
+  /* Cinema ticket: notches top and bottom of each tear line */
+  .ticket-row {
+    --n: 7px;
+    mask:
+      radial-gradient(circle at 33.333% 0, #0000 var(--n), #000 calc(var(--n) + 0.5px)),
+      radial-gradient(circle at 66.666% 0, #0000 var(--n), #000 calc(var(--n) + 0.5px)),
+      radial-gradient(circle at 33.333% 100%, #0000 var(--n), #000 calc(var(--n) + 0.5px)),
+      radial-gradient(circle at 66.666% 100%, #0000 var(--n), #000 calc(var(--n) + 0.5px));
+    mask-composite: intersect;
+  }
+}
+
+:where(a, button, [tabindex]):focus-visible {
+  outline: 3px solid #fff3d4;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 3px #35090f;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .plate {
+    transition: none;
+  }
 }
