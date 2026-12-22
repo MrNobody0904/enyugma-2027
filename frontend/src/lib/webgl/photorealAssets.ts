@@ -442,7 +442,7 @@ export function createPaperWallTexture(): THREE.CanvasTexture {
   ctx.fillStyle = "rgba(86, 58, 30, 0.55)"
   ctx.font = "600 26px serif"
   ctx.textAlign = "center"
-  ctx.fillText("ENYUGMA · XII", w / 2, h / 2 + 8)
+  ctx.fillText("ENYUGMA · III", w / 2, h / 2 + 8)
 
   const tex = new THREE.CanvasTexture(c)
   tex.colorSpace = THREE.SRGBColorSpace
