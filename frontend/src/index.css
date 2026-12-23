@@ -480,3 +480,22 @@
     height: 0.45rem;
   }
 }
+
+html,
+body {
+  cursor: url("/assets/custom-cursor-1x.png") 2 0, auto;
+  cursor: image-set(
+    url("/assets/custom-cursor-1x.png") 1x,
+    url("/assets/custom-cursor-2x.png") 2x
+  ) 2 0, auto;
+}
+
+a,
+button:not(:disabled),
+[role="button"]:not(:disabled) {
+  cursor: url("/assets/custom-cursor-1x.png") 2 0, pointer !important;
+  cursor: image-set(
+    url("/assets/custom-cursor-1x.png") 1x,
+    url("/assets/custom-cursor-2x.png") 2x
+  ) 2 0, pointer !important;
+}

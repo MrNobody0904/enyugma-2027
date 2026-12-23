@@ -130,7 +130,19 @@ const DEFAULT_MEMBERS: TeamMember[] = [
       linkedin: "https://www.linkedin.com/in/aditya-raj-kumar-dora-44145b322",
       github: "#",
     },    
-  },  
+  },
+  {
+    id: "7",
+    name: "Yash Kumar",
+    role: "DevC Lead",
+    department: "Technical",
+    photoUrl: "/images/yash-kumar.jpg",
+    frameTone: "bronze",
+    socials: {
+      email: "mailto:yash.240101170@iiitbh.ac.in",
+      linkedin: "https://www.linkedin.com/in/yash-kumar-1236a3395/",
+    },
+  },
 ]
 
 export function TeamPage({

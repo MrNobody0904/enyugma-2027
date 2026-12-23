@@ -261,7 +261,6 @@ export function SanctuaryCanvas({
 
       const faceMat = new THREE.MeshStandardMaterial({
         map: textures.map,
-        color: new THREE.Color(0.85, 1.35, 1.4), // lift the photo to peacock teal
         bumpMap: textures.bumpMap,
         bumpScale: 0.055,
         roughnessMap: textures.roughnessMap,
@@ -270,9 +269,9 @@ export function SanctuaryCanvas({
       })
 
       const sideEdgeMat = new THREE.MeshStandardMaterial({
-        color: "#223430",
-        roughness: 0.68,
-        metalness: 0.12,
+        color: "#223319",
+        roughness: 0.72,
+        metalness: 0.1,
       })
 
       const slab = new THREE.Mesh(new THREE.BoxGeometry(leafWidth, leafHeight, 0.14), [

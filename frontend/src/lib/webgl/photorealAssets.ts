@@ -53,11 +53,11 @@ export function loadPhotoDoorLeafTextures(side: "left" | "right"): PBRTextureSet
   const img = new Image()
   img.crossOrigin = "anonymous"
   img.onload = () => {
-    // Verified pixel bounds inside 364x549 /assets/indian-door.jpg
-    const sx = side === "left" ? 68 : 186
-    const sy = 69
-    const sw = side === "left" ? 117 : 112
-    const sh = 346
+    // Verified pixel bounds inside 1024x1536 /assets/indian-door.jpg
+    const sx = side === "left" ? 64 : 520
+    const sy = 128
+    const sw = side === "left" ? 448 : 440
+    const sh = 1352
 
     ctx.drawImage(img, sx, sy, sw, sh, 0, 0, w, h)
     const imgData = ctx.getImageData(0, 0, w, h)
