@@ -14,6 +14,7 @@ export class SanctuaryAudio {
   private melodyTimer: number | null = null
   private lastNoteFreq: number | null = null
   private isMuted = true
+  private isDucked = false
   private isStarted = false
 
   // Warm, consonant D-major / Lydian-leaning frequencies (D4..A5)
@@ -133,13 +134,27 @@ export class SanctuaryAudio {
     if (!this.ctx || !this.masterGain) return
     const now = this.ctx.currentTime
     this.masterGain.gain.cancelScheduledValues(now)
-    this.masterGain.gain.setTargetAtTime(muted ? 0.0001 : 0.28, now, 0.45)
+    this.masterGain.gain.setTargetAtTime(this.targetGain(), now, 0.45)
 
     if (muted) {
       this.stopMelodyLoop()
     } else {
       this.startMelodyLoop()
     }
+  }
+
+  private targetGain(): number {
+    if (this.isMuted) return 0.0001
+    return this.isDucked ? 0.02 : 0.28
+  }
+
+  /** Drop the ambience right down while the film's own soundtrack plays. */
+  setDucked(ducked: boolean) {
+    this.isDucked = ducked
+    if (!this.ctx || !this.masterGain) return
+    const now = this.ctx.currentTime
+    this.masterGain.gain.cancelScheduledValues(now)
+    this.masterGain.gain.setTargetAtTime(this.targetGain(), now, 0.5)
   }
 
   getMuted(): boolean {

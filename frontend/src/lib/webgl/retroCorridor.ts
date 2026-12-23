@@ -575,7 +575,7 @@ export function createRetroCorridor(options: {
     }
   }
 
-  // The camera always looks down the corridor, so flat painted flowers will do
+  // Flat painted flowers that always turn to face the visitor
   const bloomGeos = [0, 1].map((cell) => {
     const geo = new THREE.PlaneGeometry(0.15, 0.15)
     const uv = geo.attributes.uv
@@ -585,6 +585,19 @@ export function createRetroCorridor(options: {
   const marigoldMat = painted(art("marigold"), 0.95)
   marigoldMat.alphaTest = 0.5
   marigoldMat.color.set("#dca058") // the lanterns hang close, so hold them back
+  marigoldMat.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader
+      .replace(
+        "#include <defaultnormal_vertex>",
+        "vec3 transformedNormal = vec3(0.0, 0.0, 1.0);"
+      )
+      .replace(
+        "#include <project_vertex>",
+        `vec4 mvPosition = modelViewMatrix * vec4(instanceMatrix[3].xyz, 1.0);
+        mvPosition.xy += (mat3(instanceMatrix) * transformed).xy;
+        gl_Position = projectionMatrix * mvPosition;`
+      )
+  }
   const marigolds = [false, true].map((gold, k) => {
     const set = blooms.filter((b) => b.gold === gold)
     const mesh = new THREE.InstancedMesh(bloomGeos[k], marigoldMat, set.length)
@@ -1120,4 +1133,62 @@ export function createRetroCorridor(options: {
       polish.dispose()
     },
   }
+}
+
+/** The house curtain shown on the screen until the film starts. */
+export function createStageCurtain(): THREE.CanvasTexture {
+  const w = 1280
+  const h = 720
+  const canvas = document.createElement("canvas")
+  canvas.width = w
+  canvas.height = h
+  const ctx = canvas.getContext("2d")!
+  const texture = new THREE.CanvasTexture(canvas)
+
+  const draw = () => {
+    const folds = 26
+    for (let i = 0; i < folds; i++) {
+      const x = (i * w) / folds
+      const fold = ctx.createLinearGradient(x, 0, x + w / folds, 0)
+      fold.addColorStop(0, "#5e0f18")
+      fold.addColorStop(0.35, "#b3261f")
+      fold.addColorStop(0.6, "#c93a28")
+      fold.addColorStop(1, "#5e0f18")
+      ctx.fillStyle = fold
+      ctx.fillRect(x, 0, w / folds + 1, h)
+    }
+    const depth = ctx.createLinearGradient(0, 0, 0, h)
+    depth.addColorStop(0, "rgba(40,4,10,0.65)")
+    depth.addColorStop(0.3, "rgba(40,4,10,0)")
+    depth.addColorStop(1, "rgba(40,4,10,0.35)")
+    ctx.fillStyle = depth
+    ctx.fillRect(0, 0, w, h)
+    ctx.fillStyle = RETRO.haldi
+    ctx.fillRect(0, h - 74, w, 10)
+    for (let i = 0; i <= folds * 2; i++) {
+      ctx.beginPath()
+      ctx.arc((i * w) / (folds * 2), h - 58, 13, 0, Math.PI)
+      ctx.fill()
+    }
+
+    ctx.textAlign = "center"
+    ctx.lineJoin = "round"
+    const line = (text: string, y: number, size: number, ink: string) => {
+      ctx.font = `400 ${size}px "Yatra One", serif`
+      ctx.strokeStyle = "#2d0c12"
+      ctx.lineWidth = size * 0.07
+      for (let d = Math.round(size * 0.07); d >= 0; d--) {
+        ctx.strokeText(text, w / 2 + d, y + d)
+      }
+      ctx.fillStyle = ink
+      ctx.fillText(text, w / 2, y)
+    }
+    line("शो शुरू होने वाला है", 350, 122, RETRO.haldi)
+    line("The show is about to begin", 470, 58, RETRO.malai)
+    texture.needsUpdate = true
+  }
+
+  draw()
+  void Promise.all([loadSignFont("शो"), loadSignFont("The")]).then(draw)
+  return texture
 }

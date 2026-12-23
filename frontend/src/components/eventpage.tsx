@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react"
 import { EventPoster } from "@/components/EventPosterArt"
 import { TopBar } from "@/components/TopBar"
+import { REGISTER_URL } from "@/data/exhibition"
 
 export interface FramedEventPoster {
   id: string
@@ -157,36 +158,21 @@ export function EventPosterCarousel({
       aria-label="Events"
       className="flex h-[100svh] max-h-[100svh] w-full flex-col overflow-hidden bg-katha bg-[url(/textures/retro/patchwork.webp)] bg-cover bg-center text-katha-deep outline-none select-none"
     >
-      <TopBar navLabel="Main" className="shrink-0">
-        {onOpenTeam && (
-          <button
-            type="button"
-            onClick={onOpenTeam}
-            className="plate plate-malai"
-          >
-            Team
-          </button>
-        )}
-        {onReturnToGate && (
-          <button
-            type="button"
-            onClick={onReturnToGate}
-            className="plate plate-malai"
-          >
-            Gate
-          </button>
-        )}
-        <button type="button"
-          className="plate plate-malai"
-            onClick={()=>{window.open("https://unstop.com/college-fests/enyugma-27-indian-institute-of-information-technology-iiit-bhagalpur-593879",  "_blank", "noopener,noreferrer")}}
-        >
-          Register Now
-        </button>
-      </TopBar>
+      <TopBar
+        navLabel="Main"
+        register
+        className="z-30 shrink-0"
+        items={[
+          ...(onOpenTeam ? [{ label: "Team", onClick: onOpenTeam }] : []),
+          ...(onReturnToGate
+            ? [{ label: "Gate", onClick: onReturnToGate }]
+            : []),
+        ]}
+      />
 
       {/* Ochre panel laid over the patchwork */}
-      <div className="mx-3 my-3 flex min-h-0 flex-1 flex-col items-center border-[5px] border-katha bg-haldi bg-[repeating-conic-gradient(from_0deg_at_50%_38%,#f2b021_0_5deg,#efab1e_5deg_10deg)] px-3 pt-2 pb-2 outline-3 -outline-offset-[11px] outline-katha sm:mx-12 sm:my-6 sm:px-8 sm:pt-4">
-        <div className="flex w-full max-w-6xl shrink-0 items-baseline justify-between gap-4 px-2">
+      <div className="events-panel mx-3 my-3 flex min-h-0 flex-1 flex-col items-center border-[5px] border-katha bg-haldi bg-[repeating-conic-gradient(from_0deg_at_50%_38%,#f2b021_0_5deg,#efab1e_5deg_10deg)] px-3 pt-2 pb-2 outline-3 -outline-offset-[11px] outline-katha sm:mx-12 sm:my-6 sm:px-8 sm:pt-4">
+        <div className="events-head flex w-full max-w-6xl shrink-0 items-baseline justify-between gap-4 px-2">
           <h1
             className="signpaint text-4xl sm:text-6xl"
             style={
@@ -211,7 +197,7 @@ export function EventPosterCarousel({
             dragStartXRef.current = null
             draggedRef.current = false
           }}
-          className="relative my-1 flex min-h-0 w-full max-w-6xl flex-1 touch-pan-y items-center justify-center overflow-hidden"
+          className="events-stage relative my-1 flex min-h-0 w-full max-w-6xl flex-1 touch-pan-y items-center justify-center overflow-hidden"
           style={{ perspective: isCompact ? "820px" : "1150px" }}
         >
           {events.map((item, idx) => {
@@ -271,7 +257,7 @@ export function EventPosterCarousel({
 
         <div
           aria-live="polite"
-          className="mt-1 w-full max-w-4xl shrink-0 border-2 border-katha-deep bg-malai px-4 pt-3 pb-2 sm:px-6"
+          className="events-info mt-1 w-full max-w-4xl shrink-0 border-2 border-katha-deep bg-malai px-4 pt-3 pb-2 sm:px-6"
         >
           <div className="flex flex-col gap-x-8 gap-y-1 sm:flex-row sm:items-baseline sm:justify-between">
             <h2 className="font-heading text-2xl leading-tight text-sindoor sm:text-3xl">
@@ -292,14 +278,22 @@ export function EventPosterCarousel({
               .map((v) => (
                 <li key={v}>{v.replace(" · ", ", ")}</li>
               ))}
-              
           </ul>
-          <a className="text-md font-extrabold text-katha" href="https://unstop.com/college-fests/enyugma-27-indian-institute-of-information-technology-iiit-bhagalpur-593879">Register Now!!</a>
-       
+          <a
+            className="plate plate-malai mt-2 font-extrabold"
+            href={REGISTER_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Register Now!!
+          </a>
         </div>
 
         {/* A string of marigolds, one per event */}
-        <nav aria-label="All events" className="mt-1 w-full max-w-4xl shrink-0">
+        <nav
+          aria-label="All events"
+          className="events-dots mt-1 w-full max-w-4xl shrink-0"
+        >
           <div className="relative flex h-8 items-center">
             <span
               aria-hidden="true"

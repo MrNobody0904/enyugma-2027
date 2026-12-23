@@ -64,11 +64,20 @@ export const videoScreenFragmentShader = /* glsl */ `
   uniform float uReveal;
   uniform float uScrollProgress;
   uniform vec3 uAccentColor;
+  uniform sampler2D uCurtain;
+  uniform float uOpen;
   varying vec2 vUv;
 
   void main() {
     vec2 uv = vUv;
     vec4 tex = texture2D(uTexture, uv);
+
+    // Stage curtain: two halves that slide apart as uOpen goes 0 to 1
+    float edge = 0.5 * (1.0 - uOpen);
+    vec3 left = texture2D(uCurtain, vec2(uv.x + 0.5 * uOpen, uv.y)).rgb;
+    vec3 right = texture2D(uCurtain, vec2(uv.x - 0.5 * uOpen, uv.y)).rgb;
+    tex.rgb = mix(tex.rgb, left, step(uv.x, edge));
+    tex.rgb = mix(tex.rgb, right, step(1.0 - edge, uv.x));
 
     // Subtle warm lantern grade
     vec3 warmShift = mix(

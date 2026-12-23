@@ -423,6 +423,9 @@ export const FEST_EVENTS: FestEvent[] = [
 ]
 
 
+export const REGISTER_URL =
+  "https://unstop.com/college-fests/enyugma-27-indian-institute-of-information-technology-iiit-bhagalpur-593879"
+
 export const FEST_DETAILS = {
   name: "ENYUGMA",
   edition: "EDITION III · 2027",
@@ -431,9 +434,9 @@ export const FEST_DETAILS = {
   summary:
     "Three nocturnal days of flagship hackathons, autonomous robotics, indie soundstages, and cultural showcases inside an atmospheric sanctuary.",
   stats: [
-    { label: "events and arenas", value: "30+" },
-    { label: "people on campus", value: "15K+" },
-    { label: "nonstop hours", value: "72" },
+    { label: "Events", value: "25+" },
+    { label: "Social Media Footfall", value: "20K+" },
+    { label: "Participating Colleges", value: "40+" },
   ],
   tracks: [
     {

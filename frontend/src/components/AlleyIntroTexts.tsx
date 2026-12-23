@@ -6,6 +6,8 @@ import { TopBar } from "@/components/TopBar"
 interface AlleyIntroTextsProps {
   visible: boolean
   scrollProgress: number
+  /** Clears the ticket out of the way while the visitor looks at a wall */
+  lookingAway: boolean
   isMuted: boolean
   onToggleSound: () => void
   onReturnToGate: () => void
@@ -239,6 +241,7 @@ const smoothstep = (edge0: number, edge1: number, x: number) => {
 export function AlleyIntroTexts({
   visible,
   scrollProgress,
+  lookingAway,
   isMuted,
   onToggleSound,
   onReturnToGate,
@@ -256,32 +259,28 @@ export function AlleyIntroTexts({
   return (
     <>
       <div className="fixed inset-x-0 top-0 z-20">
-        <TopBar navLabel="Corridor controls">
-          <button
-            type="button"
-            onClick={onToggleSound}
-            aria-pressed={!isMuted}
-            aria-label={isMuted ? "Turn sound on" : "Turn sound off"}
-            className="plate plate-malai"
-          >
-            {isMuted ? (
-              <VolumeX aria-hidden="true" className="size-4" />
-            ) : (
-              <Volume2 aria-hidden="true" className="size-4" />
-            )}
-            <span className="hidden sm:inline">
-              {isMuted ? "Sound off" : "Sound on"}
-            </span>
-          </button>
-          <button
-            type="button"
-            onClick={onReturnToGate}
-            className="plate plate-malai"
-          >
-            <DoorClosed aria-hidden="true" className="size-4" />
-            Gate
-          </button>
-        </TopBar>
+        <TopBar
+          navLabel="Corridor controls"
+          items={[
+            {
+              label: isMuted ? "Sound off" : "Sound on",
+              ariaLabel: isMuted ? "Turn sound on" : "Turn sound off",
+              pressed: !isMuted,
+              onClick: onToggleSound,
+              iconOnly: true,
+              icon: isMuted ? (
+                <VolumeX aria-hidden="true" className="size-4" />
+              ) : (
+                <Volume2 aria-hidden="true" className="size-4" />
+              ),
+            },
+            {
+              label: "Gate",
+              onClick: onReturnToGate,
+              icon: <DoorClosed aria-hidden="true" className="size-4" />,
+            },
+          ]}
+        />
       </div>
 
       {showIntro && (
@@ -293,45 +292,51 @@ export function AlleyIntroTexts({
           }}
           className="pointer-events-none fixed inset-0 z-10 flex flex-col items-center justify-center px-4 pt-16 text-center will-change-transform sm:px-6"
         >
-          <h1>
-            <img
-              className="h-auto w-[min(84vw,34rem)] drop-shadow-[0_8px_0_rgba(53,9,15,0.6)]"
-              src="/assets/enyugma-title.svg"
-              alt={FEST_DETAILS.name}
-            />
-          </h1>
+          <div
+            className={`flex w-full flex-col items-center transition-opacity duration-300 ${
+              lookingAway ? "opacity-0" : ""
+            }`}
+          >
+            <h1>
+              <img
+                className="h-auto w-[min(84vw,34rem)] drop-shadow-[0_8px_0_rgba(53,9,15,0.6)]"
+                src="/assets/enyugma-title.svg"
+                alt={FEST_DETAILS.name}
+              />
+            </h1>
 
-          {/* Cinema ticket */}
-          <div className="pointer-events-auto mt-6 w-full max-w-xl text-katha-deep drop-shadow-[0_6px_0_rgba(53,9,15,0.75)] sm:mt-8">
-            <p className="bg-rani px-4 pt-3 pb-2 font-heading text-lg leading-tight text-malai sm:text-2xl">
-              <LiquidText text={FEST_DETAILS.tagline} active={showIntro} />
+            {/* Cinema ticket */}
+            <div className="mt-6 w-full max-w-xl text-katha-deep drop-shadow-[0_6px_0_rgba(53,9,15,0.75)] sm:mt-8">
+              <p className="bg-rani px-4 pt-3 pb-2 font-heading text-lg leading-tight text-malai sm:text-2xl">
+                <LiquidText text={FEST_DETAILS.tagline} active={showIntro} />
+              </p>
+              <dl className="ticket-row grid grid-cols-3 bg-malai">
+                {FEST_DETAILS.stats.map((stat, i) => (
+                  <div
+                    key={stat.label}
+                    className={`flex flex-col-reverse items-center justify-end px-2 pt-4 pb-3 sm:px-5 ${
+                      i > 0 ? "border-l-2 border-dashed border-katha/45" : ""
+                    }`}
+                  >
+                    <dt className="text-sm leading-tight sm:text-base">
+                      {stat.label}
+                    </dt>
+                    <dd className="font-heading text-3xl leading-tight text-sindoor sm:text-5xl">
+                      {stat.value}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+
+            <p className="mt-8 flex items-center gap-2 rounded-[4px] bg-katha-deep px-4 pt-2 pb-1 font-heading text-lg text-malai">
+              Scroll to walk in
+              <ChevronDown
+                aria-hidden="true"
+                className="mb-1 size-5 text-haldi"
+              />
             </p>
-            <dl className="ticket-row grid grid-cols-3 bg-malai">
-              {FEST_DETAILS.stats.map((stat, i) => (
-                <div
-                  key={stat.label}
-                  className={`flex flex-col-reverse items-center justify-end px-2 pt-4 pb-3 sm:px-5 ${
-                    i > 0 ? "border-l-2 border-dashed border-katha/45" : ""
-                  }`}
-                >
-                  <dt className="text-sm leading-tight sm:text-base">
-                    {stat.label}
-                  </dt>
-                  <dd className="font-heading text-3xl leading-tight text-sindoor sm:text-5xl">
-                    {stat.value}
-                  </dd>
-                </div>
-              ))}
-            </dl>
           </div>
-
-          <p className="mt-8 flex items-center gap-2 rounded-[4px] bg-katha-deep px-4 pt-2 pb-1 font-heading text-lg text-malai">
-            Scroll to walk in
-            <ChevronDown
-              aria-hidden="true"
-              className="mb-1 size-5 text-haldi"
-            />
-          </p>
         </section>
       )}
     </>

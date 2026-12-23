@@ -47,53 +47,34 @@ export function GateOverlay({
       }`}
     >
       <div
-        className={`relative z-10 transition-opacity duration-700 ${
+        className={`relative z-20 transition-opacity duration-700 ${
           isOpening ? "opacity-0" : "opacity-100"
         }`}
       >
-        <TopBar navLabel="Main">
-          <button
-            type="button"
-            onClick={onToggleSound}
-            aria-label={isMuted ? "Turn sound on" : "Turn sound off"}
-            aria-pressed={!isMuted}
-            className="plate plate-malai"
-          >
-            {isMuted ? (
-              <VolumeX aria-hidden="true" className="size-4" />
-            ) : (
-              <Volume2 aria-hidden="true" className="size-4" />
-            )}
-            <span className="hidden sm:inline">
-              {isMuted ? "Sound off" : "Sound on"}
-            </span>
-          </button>
-          <button
-            type="button"
-            onClick={onOpenTeam}
-            className="plate plate-malai"
-          >
-            Team
-          </button>
-
-          <button
-            type="button"
-            onClick={onOpenEvents}
-            className="plate plate-malai"
-          >
-            Events
-          </button>
-          <button type="button"
-          className="plate plate-malai"
-            onClick={()=>{window.open("https://unstop.com/college-fests/enyugma-27-indian-institute-of-information-technology-iiit-bhagalpur-593879",  "_blank", "noopener,noreferrer")}}
-          >
-            Register Now
-          </button>
-        </TopBar>
+        <TopBar
+          navLabel="Main"
+          register
+          items={[
+            {
+              label: isMuted ? "Sound off" : "Sound on",
+              ariaLabel: isMuted ? "Turn sound on" : "Turn sound off",
+              pressed: !isMuted,
+              onClick: onToggleSound,
+              iconOnly: true,
+              icon: isMuted ? (
+                <VolumeX aria-hidden="true" className="size-4" />
+              ) : (
+                <Volume2 aria-hidden="true" className="size-4" />
+              ),
+            },
+            { label: "Team", onClick: onOpenTeam },
+            { label: "Events", onClick: onOpenEvents },
+          ]}
+        />
       </div>
 
       <main
-        className={`relative z-10 mx-auto mb-6 flex w-full max-w-xl flex-col items-center px-5 text-center transition-all duration-700 sm:mb-8 ${
+        className={`gate-cta relative z-10 mx-auto mb-6 flex w-full max-w-xl flex-col items-center px-5 text-center transition-all duration-700 sm:mb-8 ${
           isOpening ? "scale-[1.03] opacity-0" : "opacity-100"
         }`}
       >

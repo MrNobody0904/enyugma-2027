@@ -3,7 +3,7 @@ import { ArchFrame } from "@/components/ArchFrame"
 import { TopBar } from "@/components/TopBar"
 
 export type TeamDepartment =
-  "Core" | "Technical" | "Design" | "Cultural" | "PR & Ops"
+  "Core" | "Technical" | "Design" | "Cultural" |  "Hospitality/accommodation"| "Content" | "Social Media"
 
 export interface TeamMember {
   id: string
@@ -38,7 +38,9 @@ const DEPARTMENTS: Array<"All" | TeamDepartment> = [
   "Technical",
   "Design",
   "Cultural",
-  "PR & Ops",
+  "Hospitality/accommodation",
+  "Content",
+  "Social Media"
 ]
 
 const DEFAULT_MEMBERS: TeamMember[] = [
@@ -84,6 +86,51 @@ const DEFAULT_MEMBERS: TeamMember[] = [
       github: "#",
     },
   },
+  {
+    id: "4",
+    name: "Devansh Choudhary",
+    role: "Hospitalit/Accommodation Lead",
+    department: "Hospitality/accommodation",
+    photoUrl:
+      "https://res.cloudinary.com/dgvb5dthj/image/upload/v1798015731/HABAlmirah.jpg",
+
+    frameTone: "walnut",
+    socials: {
+      email: "mailto:gs.hab@iiitbh.ac.in",
+      linkedin: "https://www.linkedin.com/in/21devansh02",
+      github: "#",
+    },    
+  },
+    {
+    id: "5",
+    name: "Naman Singh",
+    role: "Content Team Lead",
+    department: "Content",
+    photoUrl:
+      "https://res.cloudinary.com/dgvb5dthj/image/upload/v1798015736/naman.jpg",
+
+    frameTone: "walnut",
+    socials: {
+      email: "mailto:gs.hab@iiitbh.ac.in",
+      linkedin: "https://www.linkedin.com/in/21devansh02",
+      github: "#",
+    },    
+  },
+    {
+    id: "6",
+    name: "Aditya Kumar singh Dora",
+    role: "Social Media Lead",
+    department: "Social Media",
+    photoUrl:
+      "https://res.cloudinary.com/dgvb5dthj/image/upload/v1798015742/dora.jpg",
+
+    frameTone: "walnut",
+    socials: {
+      email: "mailto:k.240101230@iiitbh.ac.in",
+      linkedin: "https://www.linkedin.com/in/aditya-raj-kumar-dora-44145b322",
+      github: "#",
+    },    
+  },  
 ]
 
 export function TeamPage({
@@ -100,32 +147,15 @@ export function TeamPage({
 
   return (
     <div className="min-h-[100svh] w-full bg-neel-deep bg-[url(/textures/retro/indigo-jaal.webp)] bg-[length:240px] text-malai">
-      <TopBar navLabel="Main" className="sticky top-0 z-30">
-        {onOpenEvents && (
-          <button
-            type="button"
-            onClick={onOpenEvents}
-            className="plate plate-malai"
-          >
-            Events
-          </button>
-        )}
-        {onReturnToGate && (
-          <button
-            type="button"
-            onClick={onReturnToGate}
-            className="plate plate-malai"
-          >
-            Gate
-          </button>
-        )}
-          <button type="button"
-          className="plate plate-malai"
-            onClick={()=>{window.open("https://unstop.com/college-fests/enyugma-27-indian-institute-of-information-technology-iiit-bhagalpur-593879",  "_blank", "noopener,noreferrer")}}
-          >
-            Register Now
-          </button>
-      </TopBar>
+      <TopBar
+        navLabel="Main"
+        register
+        className="sticky top-0 z-30"
+        items={[
+          ...(onOpenEvents ? [{ label: "Events", onClick: onOpenEvents }] : []),
+          ...(onReturnToGate ? [{ label: "Gate", onClick: onReturnToGate }] : []),
+        ]}
+      />
 
       <main className="mx-auto w-full max-w-6xl px-5 py-10 sm:px-8 sm:py-14">
         <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">

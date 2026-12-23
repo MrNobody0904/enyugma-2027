@@ -8,9 +8,12 @@ import { loadPhotoDoorLeafTextures } from "@/lib/webgl/photorealAssets"
 import {
   createPhotoPoster,
   createRetroCorridor,
+  createStageCurtain,
   RETRO,
   type PhotoPoster,
 } from "@/lib/webgl/retroCorridor"
+import { createLookAround } from "@/lib/lookAround"
+import { FILM_STOP, type FilmState } from "@/lib/walk"
 import { renderProceduralVideoFrame } from "@/lib/webgl/proceduralAssets"
 import {
   burningPaperFragmentShader,
@@ -36,68 +39,66 @@ const GATE_VIEW = { y: 2.4, z: 10.4, lookY: 2.95 }
 interface SanctuaryCanvasProps {
   gatePhase: GatePhase
   scrollProgressRef: React.MutableRefObject<number>
-  filmProgressRef: React.MutableRefObject<number>
   activeReel: VideoReel
   paintings: PastEventPainting[]
-  isAutoPlaying: boolean
-  playbackRate: number
-  seekRequestRef: React.MutableRefObject<number | null>
-  cinemaFocus: boolean
+  filmState: FilmState
+  isMuted: boolean
   onGateOpened: () => void
   onGateClosed: () => void
   onTelemetry: (telemetry: VideoTelemetry) => void
-  onAutoPlayProgress: (normalizedFilmProgress: number) => void
+  onFilmEnd: () => void
+  onFirstLook: () => void
+  /** True while the visitor is turned towards a wall */
+  onLookAway: (away: boolean) => void
 }
 
 export function SanctuaryCanvas({
   gatePhase,
   scrollProgressRef,
-  filmProgressRef,
   activeReel,
   paintings,
-  isAutoPlaying,
-  playbackRate,
-  seekRequestRef,
-  cinemaFocus,
+  filmState,
+  isMuted,
   onGateOpened,
   onGateClosed,
   onTelemetry,
-  onAutoPlayProgress,
+  onFilmEnd,
+  onFirstLook,
+  onLookAway,
 }: SanctuaryCanvasProps) {
   const containerRef = useRef<HTMLDivElement | null>(null)
   const gatePhaseRef = useRef<GatePhase>(gatePhase)
   const prevGatePhaseRef = useRef<GatePhase>(gatePhase)
   const prevReelIdRef = useRef<string>(activeReel.id)
-  const isAutoPlayingRef = useRef<boolean>(isAutoPlaying)
-  const playbackRateRef = useRef<number>(playbackRate)
-  const cinemaFocusRef = useRef<boolean>(cinemaFocus)
+  const filmStateRef = useRef<FilmState>(filmState)
+  const isMutedRef = useRef<boolean>(isMuted)
   const callbacksRef = useRef({
     onGateOpened,
     onGateClosed,
     onTelemetry,
-    onAutoPlayProgress,
+    onFilmEnd,
+    onFirstLook,
+    onLookAway,
   })
 
   useEffect(() => {
     gatePhaseRef.current = gatePhase
-    isAutoPlayingRef.current = isAutoPlaying
-    playbackRateRef.current = playbackRate
-    cinemaFocusRef.current = cinemaFocus
     callbacksRef.current = {
       onGateOpened,
       onGateClosed,
       onTelemetry,
-      onAutoPlayProgress,
+      onFilmEnd,
+      onFirstLook,
+      onLookAway,
     }
   }, [
     gatePhase,
-    isAutoPlaying,
-    playbackRate,
-    cinemaFocus,
     onGateOpened,
     onGateClosed,
     onTelemetry,
-    onAutoPlayProgress,
+    onFilmEnd,
+    onFirstLook,
+    onLookAway,
   ])
 
   const sceneControllerRef = useRef<{
@@ -105,8 +106,8 @@ export function SanctuaryCanvas({
     triggerCloseGate: () => void
     loadReel: (reel: VideoReel) => void
     syncPaintings: (items: PastEventPainting[]) => void
-    setPlaybackRate: (rate: number) => void
-    setAutoPlay: (play: boolean) => void
+    resetFilm: () => void
+    setMuted: (muted: boolean) => void
   } | null>(null)
 
   useEffect(() => {
@@ -381,15 +382,22 @@ export function SanctuaryCanvas({
     const procTexture = new THREE.CanvasTexture(procCanvas)
     procTexture.colorSpace = THREE.SRGBColorSpace
     const PROCEDURAL_DURATION = 24.0
-    const REEL_LOCK_SCROLL = 0.65
 
     let usingProcedural = false
     let videoReady = false
+    let proceduralTime = 0
     let videoDuration = PROCEDURAL_DURATION
     let loadTimeoutId: number | null = null
     let triedFallbackUrl = false
     let loadedReel: VideoReel = activeReel
-    let reelFinished = false
+    /** The film has been set running on this walk */
+    let filmStarted = false
+    let filmEnded = false
+    /** Seconds without the picture moving; the visitor is never left waiting */
+    let stalledFor = 0
+    let lastFilmTime = 0
+    const STALL_LIMIT = 8
+    const stageCurtain = createStageCurtain()
 
     const screenUniforms = {
       uTexture: { value: videoTexture as THREE.Texture },
@@ -398,6 +406,8 @@ export function SanctuaryCanvas({
       uReveal: { value: 0 },
       uScrollProgress: { value: 0 },
       uAccentColor: { value: new THREE.Color(activeReel.accentHex) },
+      uCurtain: { value: stageCurtain },
+      uOpen: { value: 0 },
     }
 
     const screenGeometry = new THREE.PlaneGeometry(5.6, 3.15, 36, 12)
@@ -500,11 +510,12 @@ export function SanctuaryCanvas({
           procCtx,
           procCanvas.width,
           procCanvas.height,
-          filmProgressRef.current
+          0
         )
         procTexture.needsUpdate = true
       }
-      emitTelemetry(filmProgressRef.current * PROCEDURAL_DURATION)
+      proceduralTime = 0
+      emitTelemetry(0)
     }
 
     const applyCorsForUrl = (url: string) => {
@@ -520,13 +531,46 @@ export function SanctuaryCanvas({
       }
     }
 
+    const resetFilm = () => {
+      filmStarted = false
+      filmEnded = false
+      stalledFor = 0
+      lastFilmTime = 0
+      proceduralTime = 0
+      screenUniforms.uOpen.value = 0
+      videoEl.pause()
+      if (videoEl.readyState > 0) videoEl.currentTime = 0
+    }
+
+    const endFilm = () => {
+      if (!filmStarted || filmEnded) return
+      filmEnded = true
+      videoEl.pause()
+      callbacksRef.current.onFilmEnd()
+    }
+
+    const startFilm = () => {
+      filmStarted = true
+      stalledFor = 0
+      if (usingProcedural || !videoReady) {
+        if (!usingProcedural) activateProceduralFallback()
+        return
+      }
+      videoEl.muted = isMutedRef.current
+      videoEl.play().catch(() => {
+        // Some phones refuse sound here; play it silently instead
+        videoEl.muted = true
+        videoEl.play().catch(() => activateProceduralFallback())
+      })
+    }
+
     const loadReel = (reel: VideoReel) => {
       if (loadTimeoutId !== null) window.clearTimeout(loadTimeoutId)
       loadedReel = reel
       usingProcedural = false
       videoReady = false
       triedFallbackUrl = false
-      reelFinished = false
+      resetFilm()
       screenUniforms.uAccentColor.value.set(reel.accentHex)
       screenUniforms.uTexture.value = videoTexture
       emitTelemetry(0)
@@ -555,6 +599,8 @@ export function SanctuaryCanvas({
 
     const markVideoReady = () => {
       if (videoReady && !usingProcedural) return
+      // Too late to swap once the stand-in film is already running
+      if (filmStarted && usingProcedural) return
       if (loadTimeoutId !== null) {
         window.clearTimeout(loadTimeoutId)
         loadTimeoutId = null
@@ -566,14 +612,6 @@ export function SanctuaryCanvas({
           ? videoEl.duration
           : PROCEDURAL_DURATION
       screenUniforms.uTexture.value = videoTexture
-      videoEl.currentTime = Math.min(
-        filmProgressRef.current * videoDuration,
-        Math.max(0, videoDuration - 0.05)
-      )
-      videoTexture.needsUpdate = true
-      if (isAutoPlayingRef.current && gatePhaseRef.current === "entered") {
-        void videoEl.play().catch(() => {})
-      }
       emitTelemetry(videoEl.currentTime)
     }
 
@@ -591,6 +629,7 @@ export function SanctuaryCanvas({
     videoEl.addEventListener("loadedmetadata", markVideoReady)
     videoEl.addEventListener("canplay", markVideoReady)
     videoEl.addEventListener("error", handleVideoError)
+    videoEl.addEventListener("ended", endFilm)
     loadReel(activeReel)
 
     // Camera path down the corridor, up to the painted end poster
@@ -681,26 +720,38 @@ export function SanctuaryCanvas({
       triggerCloseGate,
       loadReel,
       syncPaintings,
-      setPlaybackRate: (rate: number) => {
-        videoEl.playbackRate = rate
-      },
-      setAutoPlay: (play: boolean) => {
-        if (usingProcedural) return
-        if (play && gatePhaseRef.current === "entered") {
-          if (videoEl.currentTime >= videoDuration - 0.1) {
-            videoEl.currentTime = 0
-          }
-          videoEl.playbackRate = playbackRateRef.current
-          void videoEl.play().catch(() => {})
-        } else {
-          videoEl.pause()
-        }
+      resetFilm,
+      setMuted: (muted: boolean) => {
+        videoEl.muted = muted
       },
     }
 
+    const look = createLookAround(
+      container,
+      () => gatePhaseRef.current === "entered",
+      () => callbacksRef.current.onFirstLook(),
+      (away) => callbacksRef.current.onLookAway(away)
+    )
+
+    /**
+     * How far along the path the visitor is for a given scroll. The film stop is
+     * placed so the whole screen fits, which on a tall phone means further back.
+     */
+    const filmStopOnPath = () => {
+      const halfHeight = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))
+      const distance = Math.max(8.7, 3.05 / (halfHeight * camera.aspect))
+      return THREE.MathUtils.clamp((24.2 - distance - 3.6) / 22.8, 0.3, 0.66)
+    }
+    let filmStopAt = filmStopOnPath()
+    const pathAt = (scroll: number) =>
+      scroll <= FILM_STOP
+        ? (scroll / FILM_STOP) * filmStopAt
+        : filmStopAt +
+          ((scroll - FILM_STOP) / (1 - FILM_STOP)) * (1 - filmStopAt)
+
     const pointer = { x: 0, y: 0, smoothX: 0, smoothY: 0 }
     const handlePointerMove = (e: PointerEvent) => {
-      if (isMobile) return
+      if (isMobile || look.dragging) return
       pointer.x = (e.clientX / window.innerWidth - 0.5) * 2
       pointer.y = (e.clientY / window.innerHeight - 0.5) * 2
     }
@@ -715,6 +766,7 @@ export function SanctuaryCanvas({
       camera.aspect = w / h
       camera.fov = getResponsiveFov(w, h)
       camera.updateProjectionMatrix()
+      filmStopAt = filmStopOnPath()
       renderer.setSize(w, h)
       const pr = Math.min(window.devicePixelRatio, maxPixelRatio)
       renderer.setPixelRatio(pr)
@@ -726,20 +778,22 @@ export function SanctuaryCanvas({
     const handleVisibilityChange = () => {
       isTabVisible = !document.hidden
       if (isTabVisible) clock.getDelta()
+      // Hold the film while the visitor is in another tab
+      if (filmStarted && !filmEnded && !usingProcedural) {
+        if (isTabVisible) void videoEl.play().catch(() => {})
+        else videoEl.pause()
+      }
     }
     document.addEventListener("visibilitychange", handleVisibilityChange)
 
     const clock = new THREE.Clock()
     let smoothedScroll = 0
-    let smoothedFilm = 0
-    let focusBlend = 0
-    let lastSeekTimestamp = 0
     let lastTelemetryTimestamp = 0
-    let proceduralTime = 0
     let rafId = 0
 
     const splinePos = new THREE.Vector3()
-    const focusTargetPos = new THREE.Vector3(0, 2.55, -19.2)
+    const facing = new THREE.Vector3()
+    const UP = new THREE.Vector3(0, 1, 0)
     const lookTarget = new THREE.Vector3()
 
     const animate = () => {
@@ -773,92 +827,61 @@ export function SanctuaryCanvas({
       corridor.setReflectionVisible(phase !== "closed")
 
       if (phase === "entered") {
-        if (seekRequestRef.current !== null) {
-          const requestedFilm = Math.max(0, Math.min(1, seekRequestRef.current))
-          seekRequestRef.current = null
-          smoothedFilm = requestedFilm
-          if (!usingProcedural && videoReady && !videoEl.seeking) {
-            videoEl.currentTime = Math.min(
-              requestedFilm * videoDuration,
-              Math.max(0, videoDuration - 0.04)
-            )
-          } else if (usingProcedural) {
-            proceduralTime = requestedFilm * PROCEDURAL_DURATION
-          }
-        }
+        // Same feel at any frame rate
+        const ease = 1 - Math.exp(-delta * 6.3)
+        const before = smoothedScroll
+        smoothedScroll += (scrollProgressRef.current - smoothedScroll) * ease
+        look.update(delta, Math.abs(smoothedScroll - before))
 
-        if (isAutoPlayingRef.current) {
-          if (!usingProcedural && videoReady) {
-            const norm = videoDuration > 0 ? videoEl.currentTime / videoDuration : 0
-            smoothedFilm = Math.max(0, Math.min(1, norm))
-            callbacksRef.current.onAutoPlayProgress(smoothedFilm)
-            if (videoEl.ended || norm >= 0.996) {
-              reelFinished = true
-              videoEl.currentTime = 0
-              void videoEl.play().catch(() => {})
-            }
-          } else {
-            const nextProc = proceduralTime + delta * playbackRateRef.current
-            if (nextProc >= PROCEDURAL_DURATION) {
-              reelFinished = true
-            }
-            proceduralTime = nextProc % PROCEDURAL_DURATION
-            smoothedFilm = proceduralTime / PROCEDURAL_DURATION
-            callbacksRef.current.onAutoPlayProgress(smoothedFilm)
-          }
-        } else {
-          smoothedFilm += (filmProgressRef.current - smoothedFilm) * 0.12
-          if (!usingProcedural && videoReady) {
-            const targetTime = Math.min(
-              smoothedFilm * videoDuration,
-              Math.max(0, videoDuration - 0.04)
-            )
-            const nowMs = performance.now()
-            if (
-              Math.abs(videoEl.currentTime - targetTime) > 0.025 &&
-              !videoEl.seeking &&
-              videoEl.readyState >= 2 &&
-              nowMs - lastSeekTimestamp > 32
-            ) {
-              videoEl.currentTime = targetTime
-              lastSeekTimestamp = nowMs
-            }
-          } else if (usingProcedural) {
-            proceduralTime = smoothedFilm * PROCEDURAL_DURATION
-          }
+        // The film waits for the visitor to arrive, then plays in real time
+        if (
+          filmStateRef.current === "playing" &&
+          !filmStarted &&
+          Math.abs(smoothedScroll - FILM_STOP) < 0.008
+        ) {
+          look.recentre()
+          startFilm()
         }
-
-        if (usingProcedural && procCtx) {
-          renderProceduralVideoFrame(
-            procCtx,
-            procCanvas.width,
-            procCanvas.height,
-            smoothedFilm
+        if (filmStarted && screenUniforms.uOpen.value < 1) {
+          screenUniforms.uOpen.value = Math.min(
+            1,
+            screenUniforms.uOpen.value + (delta / 1.2) * (1.15 - screenUniforms.uOpen.value * 0.6)
           )
-          procTexture.needsUpdate = true
-        } else if (videoReady && videoEl.readyState >= 2) {
-          videoTexture.needsUpdate = true
         }
+        if (filmStarted && !filmEnded) {
+          if (usingProcedural) {
+            proceduralTime += delta
+            if (procCtx) {
+              renderProceduralVideoFrame(
+                procCtx,
+                procCanvas.width,
+                procCanvas.height,
+                Math.min(1, proceduralTime / PROCEDURAL_DURATION)
+              )
+              procTexture.needsUpdate = true
+            }
+            if (proceduralTime >= PROCEDURAL_DURATION) endFilm()
+          } else {
+            const t = videoEl.currentTime
+            stalledFor = t > lastFilmTime ? 0 : stalledFor + delta
+            lastFilmTime = t
+            if (t >= videoDuration - 0.05 || stalledFor > STALL_LIMIT) endFilm()
+          }
+        }
+        const filmTime = usingProcedural ? proceduralTime : videoEl.currentTime || 0
 
-        const isLockedAtReel = isAutoPlayingRef.current && !reelFinished
-        const targetScroll = isLockedAtReel
-          ? Math.min(scrollProgressRef.current, REEL_LOCK_SCROLL)
-          : scrollProgressRef.current
-
-        smoothedScroll += (targetScroll - smoothedScroll) * 0.1
-
-        // Visible immediately on entering the alley, ramps to full reveal by 0.22, fades before the Paper Wall (0.66..0.76)
+        // Visible immediately on entering the alley, ramps to full reveal by 0.22, fades before the Paper Wall (0.65..0.76)
         const fadeIn = THREE.MathUtils.lerp(
           0.35,
           1,
           THREE.MathUtils.smoothstep(smoothedScroll, 0.0, 0.22)
         )
         const fadeOutBeforeWall =
-          1 - THREE.MathUtils.smoothstep(smoothedScroll, 0.66, 0.76)
-        screenUniforms.uReveal.value = cinemaFocusRef.current
-          ? 1
-          : fadeIn * fadeOutBeforeWall
-        screenUniforms.uScrollProgress.value = smoothedFilm
+          1 - THREE.MathUtils.smoothstep(smoothedScroll, 0.65, 0.76)
+        screenUniforms.uReveal.value = fadeIn * fadeOutBeforeWall
+        // On a repeat visit people may walk on early; stop the film behind them
+        if (fadeOutBeforeWall < 0.01) endFilm()
+        screenUniforms.uScrollProgress.value = filmTime / videoDuration
         videoScreenMesh.visible = screenUniforms.uReveal.value > 0.01
 
         // Burning Paper Wall ignites & burns off across scrollProgress 0.75..0.95
@@ -871,36 +894,25 @@ export function SanctuaryCanvas({
             : 0
 
         alleyPath.getPointAt(
-          Math.max(0, Math.min(1, smoothedScroll)),
+          THREE.MathUtils.clamp(pathAt(smoothedScroll), 0, 1),
           splinePos
         )
-        focusBlend += ((cinemaFocusRef.current ? 1 : 0) - focusBlend) * 0.07
+        camera.position.x +=
+          (splinePos.x + pointer.smoothX * 0.24 - camera.position.x) * ease
+        camera.position.y +=
+          (splinePos.y - pointer.smoothY * 0.12 - camera.position.y) * ease
+        camera.position.z += (splinePos.z - camera.position.z) * ease
 
-        const targetCamX =
-          THREE.MathUtils.lerp(splinePos.x, focusTargetPos.x, focusBlend) +
-          pointer.smoothX * (0.24 * (1 - focusBlend * 0.65))
-        const targetCamY =
-          THREE.MathUtils.lerp(splinePos.y, focusTargetPos.y, focusBlend) -
-          pointer.smoothY * 0.12
-        const targetCamZ = THREE.MathUtils.lerp(splinePos.z, focusTargetPos.z, focusBlend)
-
-        camera.position.x += (targetCamX - camera.position.x) * 0.1
-        camera.position.y += (targetCamY - camera.position.y) * 0.1
-        camera.position.z += (targetCamZ - camera.position.z) * 0.1
-
-        const targetLookZ = cinemaFocusRef.current ? -24.5 : -32.0
-        lookTarget.set(
-          pointer.smoothX * 0.35,
-          2.6 - pointer.smoothY * 0.18,
-          targetLookZ
-        )
+        lookTarget.set(pointer.smoothX * 0.35, 2.6 - pointer.smoothY * 0.18, -32.0)
         camera.lookAt(lookTarget)
+        // The visitor's own turn of the head, on top of the walk
+        camera.rotateOnWorldAxis(UP, look.yaw)
+        camera.rotateX(look.pitch)
 
         const nowMs = performance.now()
-        if (nowMs - lastTelemetryTimestamp > 55) {
+        if (filmStarted && !filmEnded && nowMs - lastTelemetryTimestamp > 250) {
           lastTelemetryTimestamp = nowMs
-          const curTime = usingProcedural ? proceduralTime : videoEl.currentTime || 0
-          emitTelemetry(curTime)
+          emitTelemetry(filmTime)
         }
       } else {
         screenUniforms.uReveal.value = 0
@@ -923,10 +935,11 @@ export function SanctuaryCanvas({
         camera.lookAt(lookTarget)
       }
 
+      camera.getWorldDirection(facing)
       visitorLight.position.set(
-        camera.position.x,
+        camera.position.x + facing.x * 0.4,
         camera.position.y + 0.9,
-        camera.position.z - 0.4
+        camera.position.z + facing.z * 0.4
       )
       renderer.render(scene, camera)
     }
@@ -943,9 +956,12 @@ export function SanctuaryCanvas({
       videoEl.removeEventListener("loadedmetadata", markVideoReady)
       videoEl.removeEventListener("canplay", markVideoReady)
       videoEl.removeEventListener("error", handleVideoError)
+      videoEl.removeEventListener("ended", endFilm)
       videoEl.pause()
       videoEl.removeAttribute("src")
       videoEl.load()
+      look.dispose()
+      stageCurtain.dispose()
       corridor.dispose()
       videoTexture.dispose()
       procTexture.dispose()
@@ -996,14 +1012,21 @@ export function SanctuaryCanvas({
   }, [paintings])
 
   useEffect(() => {
-    sceneControllerRef.current?.setPlaybackRate(playbackRate)
-    sceneControllerRef.current?.setAutoPlay(isAutoPlaying)
-  }, [isAutoPlaying, playbackRate])
+    filmStateRef.current = filmState
+    if (filmState === "waiting") sceneControllerRef.current?.resetFilm()
+  }, [filmState])
+
+  useEffect(() => {
+    isMutedRef.current = isMuted
+    sceneControllerRef.current?.setMuted(isMuted)
+  }, [isMuted])
 
   return (
     <div
       ref={containerRef}
-      className="fixed inset-0 z-0 h-lvh  bg-[#2a0f2e]"
+      className={`fixed inset-0 z-0 h-lvh touch-pan-y bg-[#2a0f2e] select-none ${
+        gatePhase === "entered" ? "cursor-grab" : ""
+      }`}
       aria-label="Walk-through 3D corridor of a painted haveli and cinema"
     />
   )
