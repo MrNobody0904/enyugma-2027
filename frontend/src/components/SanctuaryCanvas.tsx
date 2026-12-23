@@ -107,6 +107,7 @@ export function SanctuaryCanvas({
     loadReel: (reel: VideoReel) => void
     syncPaintings: (items: PastEventPainting[]) => void
     resetFilm: () => void
+    endFilm: () => void
     setMuted: (muted: boolean) => void
   } | null>(null)
 
@@ -558,9 +559,13 @@ export function SanctuaryCanvas({
       }
       videoEl.muted = isMutedRef.current
       videoEl.play().catch(() => {
+        // Skipping or leaving also lands here; only recover a film still wanted
+        if (!filmStarted || filmEnded) return
         // Some phones refuse sound here; play it silently instead
         videoEl.muted = true
-        videoEl.play().catch(() => activateProceduralFallback())
+        videoEl.play().catch(() => {
+          if (filmStarted && !filmEnded) activateProceduralFallback()
+        })
       })
     }
 
@@ -721,6 +726,7 @@ export function SanctuaryCanvas({
       loadReel,
       syncPaintings,
       resetFilm,
+      endFilm,
       setMuted: (muted: boolean) => {
         videoEl.muted = muted
       },
@@ -1014,6 +1020,8 @@ export function SanctuaryCanvas({
   useEffect(() => {
     filmStateRef.current = filmState
     if (filmState === "waiting") sceneControllerRef.current?.resetFilm()
+    // Skipped: stop the picture and its sound at once
+    if (filmState === "done") sceneControllerRef.current?.endFilm()
   }, [filmState])
 
   useEffect(() => {

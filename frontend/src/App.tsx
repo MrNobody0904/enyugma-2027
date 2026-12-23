@@ -235,6 +235,7 @@ export function App() {
     audioRef.current?.setDucked(inCorridor && filmState === "playing")
   }, [filmState, gatePhase, showEventPage, showTeamPage])
 
+  // Reached when the film runs out, and when the visitor skips it
   const handleFilmEnd = useCallback(() => {
     setFilmState("done")
     setFilmSeen(true)
@@ -371,6 +372,7 @@ export function App() {
               filmTime={telemetry.currentTime}
               filmDuration={telemetry.duration}
               hasLooked={hasLooked}
+              onSkipFilm={handleFilmEnd}
             />
             <div
               ref={walkRef}

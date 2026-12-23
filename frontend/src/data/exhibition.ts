@@ -435,7 +435,7 @@ export const FEST_DETAILS = {
     "Three nocturnal days of flagship hackathons, autonomous robotics, indie soundstages, and cultural showcases inside an atmospheric sanctuary.",
   stats: [
     { label: "Events", value: "25+" },
-    { label: "Social Media Footfall", value: "20K+" },
+    { label: "Social Media Reach", value: "1 Lakh+" },
     { label: "Participating Colleges", value: "40+" },
   ],
   tracks: [
