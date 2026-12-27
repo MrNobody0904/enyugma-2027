@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from "react"
+import type { ReactNode } from "react"
 import { multifoil } from "@/lib/arch"
 
 const W = 300
@@ -22,7 +22,6 @@ interface ArchFrameProps {
 
 /** A jharokha window: whatever is inside shows through a scalloped arch. */
 export function ArchFrame({ children, wall, className = "" }: ArchFrameProps) {
-  const id = useId()
   const cx = [38, W - 38]
   return (
     <div
@@ -34,11 +33,11 @@ export function ArchFrame({ children, wall, className = "" }: ArchFrameProps) {
         viewBox={`0 0 ${W} ${H}`}
         className="pointer-events-none absolute inset-0 h-full w-full"
       >
-        <mask id={id}>
-          <rect width={W} height={H} fill="#fff" />
-          <path d={outline} fill="#000" />
-        </mask>
-        <rect width={W} height={H} fill={wall} mask={`url(#${id})`} />
+        <path
+          d={`M0 0 H${W} V${H} H0 Z ${outline}`}
+          fill={wall}
+          fillRule="evenodd"
+        />
         <path d={outline} fill="none" stroke="#35090f" strokeWidth="13" />
         <path d={outline} fill="none" stroke="#f2b021" strokeWidth="8" />
         <path d={outline} fill="none" stroke="#f9e9c0" strokeWidth="2" />

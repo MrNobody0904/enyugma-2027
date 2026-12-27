@@ -4,7 +4,7 @@ import { Footer } from "@/components/Footer"
 import { TopBar } from "@/components/TopBar"
 
 export type TeamDepartment =
-  "Core" | "Technical" | "Design" | "Cultural" |  "Hospitality/accommodation"| "Content" | "Social Media"
+  "Core" | "Technical" | "Design" | "Cultural" |  "Hospitality/accommodation"| "Content" | "Social Media" | "PR and Marketing"
 
 export interface TeamMember {
   id: string
@@ -13,6 +13,7 @@ export interface TeamMember {
   department: TeamDepartment
   photoUrl: string
   frameTone?: "gold" | "walnut" | "bronze"
+  showInCore?: boolean
   bio?: string
   socials?: {
     email?: string
@@ -33,16 +34,28 @@ const WALLS = {
   bronze: "#0f7365",
 } satisfies Record<NonNullable<TeamMember["frameTone"]>, string>
 
-const DEPARTMENTS: Array<"All" | TeamDepartment> = [
-  "All",
+const DEPARTMENTS: TeamDepartment[] = [
   "Core",
   "Technical",
   "Design",
   "Cultural",
   "Hospitality/accommodation",
   "Content",
-  "Social Media"
+  "Social Media",
+  "PR and Marketing",
 ]
+
+const CORE_LEAD_PATTERN = /\b(lead|coordinator|general secretary)\b/i
+
+function optimizePhotoUrl(url: string): string {
+  if (!url.includes("res.cloudinary.com") || !url.includes("/upload/")) {
+    return url
+  }
+  const isHeic = /\.heic(\?|$)/i.test(url)
+  const transform = isHeic ? "f_jpg,q_auto,w_800,c_limit" : "f_auto,q_auto,w_800,c_limit"
+  const normalized = url.replace(/\/upload\/(?:[^/]*q_auto[^/]*\/)+/, "/upload/")
+  return normalized.replace("/upload/", `/upload/${transform}/`)
+}
 
 const DEFAULT_MEMBERS: TeamMember[] = [
   {
@@ -90,7 +103,7 @@ const DEFAULT_MEMBERS: TeamMember[] = [
   {
     id: "4",
     name: "Devansh Choudhary",
-    role: "Hospitalit/Accommodation Lead",
+    role: "Hospitality/Accommodation Lead",
     department: "Hospitality/accommodation",
     photoUrl:
       "https://res.cloudinary.com/dgvb5dthj/image/upload/v1798015731/HABAlmirah.jpg",
@@ -137,11 +150,92 @@ const DEFAULT_MEMBERS: TeamMember[] = [
     name: "Yash Kumar",
     role: "DevC Lead",
     department: "Technical",
-    photoUrl: "/images/yash-kumar.jpg",
+    showInCore: false,
+    photoUrl:
+      "https://res.cloudinary.com/crvfuoej/image/upload/v1798121478/yash-kumar.jpg",
     frameTone: "bronze",
     socials: {
       email: "mailto:yash.240101170@iiitbh.ac.in",
       linkedin: "https://www.linkedin.com/in/yash-kumar-1236a3395/",
+    },
+  },
+  {
+    id: "8",
+    name: "Divyansh Mishra",
+    role: "PR and Marketing Lead",
+    department: "PR and Marketing",
+    photoUrl:
+      "https://res.cloudinary.com/crvfuoej/image/upload/v1798122207/SomeManInKurta.jpg",
+    frameTone: "walnut",
+    socials: {
+      email: "mailto:divyansh.240103025@iiitbh.ac.in",
+      linkedin:
+        "https://www.linkedin.com/in/divyansh9917?utm_source=share_via&utm_content=profile&utm_medium=member_ios",
+    },
+  },
+  {
+    id: "9",
+    name: "Lokesh Jha",
+    role: "Design Team",
+    department: "Design",
+    photoUrl:
+      "https://res.cloudinary.com/crvfuoej/image/upload/v1798123352/lokesh-jha.jpg",
+    frameTone: "bronze",
+    socials: {
+      email: "mailto:lokesh.250101087@iiitbh.ac.in",
+      linkedin: "https://www.linkedin.com/in/lokesh-kumar-jha-9a5768376/",
+    },
+  },
+  {
+    id: "10",
+    name: "Lokesh Rajput",
+    role: "Design Team",
+    department: "Design",
+    photoUrl:
+      "https://res.cloudinary.com/crvfuoej/image/upload/v1798124844/Lokesh-raju.png",
+    frameTone: "bronze",
+    socials: {
+      email: "mailto:lokesh.250101088@iiitbh.ac.in",
+      linkedin: "https://www.linkedin.com/in/lokesh-rajput-ba1938381",
+    },
+  },
+  {
+    id: "11",
+    name: "Himanshu Vikal",
+    role: "Design Team",
+    department: "Design",
+    photoUrl:
+      "https://res.cloudinary.com/crvfuoej/image/upload/v1798123779/himanshu.heic",
+    frameTone: "bronze",
+    socials: {
+      email: "mailto:himanshu.250101070@iiitbh.ac.in",
+      linkedin: "https://www.linkedin.com/in/himanshu-vikal-771950389/",
+    },
+  },
+  {
+    id: "12",
+    name: "Anurag Srivastav",
+    role: "Design Team",
+    department: "Design",
+    photoUrl:
+      "https://res.cloudinary.com/crvfuoej/image/upload/v1798122328/anurag.heic",
+    frameTone: "bronze",
+    socials: {
+      email: "mailto:anurag.250103008@iiitbh.ac.in",
+      linkedin: "https://www.linkedin.com/in/anurag-srivastav-82832b340/",
+    },
+  },
+  {
+    id: "13",
+    name: "Bhavna Bansal",
+    role: "Design Team",
+    department: "Design",
+    photoUrl:
+      "https://res.cloudinary.com/crvfuoej/image/upload/v1798123015/bhavna.heic",
+    frameTone: "bronze",
+    socials: {
+      email: "mailto:bhavna.250101048@iiitbh.ac.in",
+      linkedin: "https://www.linkedin.com/in/bhavna-bansal-029326389",
     },
   },
 ]
@@ -151,10 +245,16 @@ export function TeamPage({
   onReturnToGate,
   onOpenEvents,
 }: TeamPageProps) {
-  const [activeDept, setActiveDept] = useState<"All" | TeamDepartment>("All")
+  const [activeDept, setActiveDept] = useState<TeamDepartment>("Core")
 
   const filtered = useMemo(() => {
-    if (activeDept === "All") return members
+    if (activeDept === "Core") {
+      return members.filter(
+        (m) =>
+          m.showInCore !== false &&
+          (m.department === "Core" || CORE_LEAD_PATTERN.test(m.role))
+      )
+    }
     return members.filter((m) => m.department === activeDept)
   }, [activeDept, members])
 
@@ -206,7 +306,8 @@ export function TeamPage({
 
         {filtered.length === 0 && (
           <p className="mt-16 text-xl">
-            No one is listed under {activeDept} yet. Choose All to see everyone.
+            No one is listed under {activeDept} yet. Choose another team to see
+            more members.
           </p>
         )}
 
@@ -214,19 +315,26 @@ export function TeamPage({
           aria-label="Team members"
           className="mt-12 grid grid-cols-1 gap-x-10 gap-y-14 sm:grid-cols-2 lg:grid-cols-3"
         >
-          {filtered.map((member, idx) => (
-            <article key={member.id}>
-              <ArchFrame
-                wall={WALLS[member.frameTone ?? "gold"]}
-                className="border-4 border-haldi"
-              >
-                <img
-                  src={member.photoUrl}
-                  alt={member.name}
-                  loading={idx < 4 ? "eager" : "lazy"}
-                  decoding="async"
-                  className="h-full w-full object-cover object-top"
-                />
+          {filtered.map((member) => {
+            const tone =
+              activeDept !== "Core" &&
+              member.showInCore !== false &&
+              CORE_LEAD_PATTERN.test(member.role)
+                ? "gold"
+                : (member.frameTone ?? "gold")
+            return (
+              <article key={member.id}>
+                <ArchFrame
+                  wall={WALLS[tone]}
+                  className="border-4 border-haldi"
+                >
+                  <img
+                    src={optimizePhotoUrl(member.photoUrl)}
+                    alt={member.name}
+                    loading="eager"
+                    decoding="async"
+                    className="h-full w-full object-cover object-top"
+                  />
               </ArchFrame>
 
               <h2 className="mt-4 font-heading text-3xl leading-tight text-haldi">
@@ -260,8 +368,9 @@ export function TeamPage({
                     ))}
                 </ul>
               )}
-            </article>
-          ))}
+              </article>
+            )
+          })}
         </section>
       </main>
 
