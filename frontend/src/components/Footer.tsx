@@ -78,7 +78,7 @@ function FooterLink({ item }: { item: FooterLinkItem }) {
     <span
       aria-disabled="true"
       title="Coming soon"
-      className="inline-flex min-h-[38px] w-full items-center gap-[9px] text-[18px] leading-6 whitespace-nowrap text-malai/70"
+      className="inline-flex min-h-[38px] w-full items-center gap-[9px] text-[18px] leading-6 whitespace-nowrap text-malai"
     >
       {diamond}
       <span>{item.label}</span>
@@ -105,49 +105,11 @@ export function Footer({
 
   return (
     <footer className="w-full bg-katha text-malai">
-      {/* Hand-painted diamond snake-chain border (exact 1440px SVG layers so diamonds never distort) */}
+      {/* Hand-painted diamond snake-chain border (seamless 24x16 repeating tile covers any viewport width) */}
       <div
         aria-hidden="true"
-        className="relative h-4 w-full overflow-hidden bg-katha-deep"
-      >
-        <div className="relative h-4 w-[1440px] max-w-none">
-          <img
-            src="/assets/footer/snake-chain-bg.svg"
-            alt=""
-            width={1440}
-            height={16}
-            className="absolute inset-0 h-4 w-[1440px] max-w-none"
-          />
-          <img
-            src="/assets/footer/snake-chain-l1.svg"
-            alt=""
-            width={1440}
-            height={16}
-            className="absolute inset-0 h-4 w-[1440px] max-w-none"
-          />
-          <img
-            src="/assets/footer/snake-chain-l2.svg"
-            alt=""
-            width={1440}
-            height={12}
-            className="absolute top-[2px] left-0 h-3 w-[1440px] max-w-none"
-          />
-          <img
-            src="/assets/footer/snake-chain-l3.svg"
-            alt=""
-            width={1430}
-            height={7}
-            className="absolute top-[4.5px] left-[5px] h-[7px] w-[1430px] max-w-none"
-          />
-          <img
-            src="/assets/footer/snake-chain-l4.svg"
-            alt=""
-            width={1422}
-            height={3}
-            className="absolute top-[6.5px] left-[9px] h-[3px] w-[1422px] max-w-none"
-          />
-        </div>
-      </div>
+        className="h-4 w-full bg-katha-deep bg-[url('/assets/footer/snake-chain-tile.svg')] bg-left bg-repeat-x"
+      />
 
       {/* Main footer grid: fluid xl padding/gap hits exact Figma 72px/52px at 1440px while staying spacious at 1280px */}
       <div className="mx-auto flex w-full max-w-[1440px] flex-col items-start gap-7 px-[26px] pt-8 pb-9 md:px-10 xl:flex-row xl:gap-[clamp(2rem,7.5vw_-_3.5rem,3.25rem)] xl:px-[clamp(2.5rem,20vw_-_13.5rem,4.5rem)] xl:py-[52px]">
@@ -252,43 +214,26 @@ export function Footer({
                 FIND US ONLINE
               </p>
               <ul className="flex items-start gap-[10px]">
-                {SOCIAL_LINKS.map((social) => {
-                  const icon = (
-                    <img
-                      src={social.icon}
-                      alt=""
-                      width={22}
-                      height={22}
-                      className="size-[22px] shrink-0"
-                    />
-                  )
-                  return (
-                    <li key={social.label}>
-                      {social.href ? (
-                        <a
-                          href={social.href}
-                          {...(social.href.startsWith("http")
-                            ? { target: "_blank", rel: "noopener noreferrer" }
-                            : undefined)}
-                          aria-label={social.label}
-                          className="plate plate-malai size-12 min-h-0 p-0"
-                        >
-                          {icon}
-                        </a>
-                      ) : (
-                        <button
-                          type="button"
-                          disabled
-                          aria-label={`${social.label} (coming soon)`}
-                          title={`${social.label} (coming soon)`}
-                          className="plate plate-malai size-12 min-h-0 p-0 opacity-70"
-                        >
-                          {icon}
-                        </button>
-                      )}
-                    </li>
-                  )
-                })}
+                {SOCIAL_LINKS.map((social) => (
+                  <li key={social.label}>
+                    <a
+                      href={social.href}
+                      {...(social.href.startsWith("http")
+                        ? { target: "_blank", rel: "noopener noreferrer" }
+                        : undefined)}
+                      aria-label={social.label}
+                      className="plate plate-malai size-12 min-h-0 p-0"
+                    >
+                      <img
+                        src={social.icon}
+                        alt=""
+                        width={22}
+                        height={22}
+                        className="size-[22px] shrink-0"
+                      />
+                    </a>
+                  </li>
+                ))}
               </ul>
             </div>
           </div>
