@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react"
 import { ArchFrame } from "@/components/ArchFrame"
+import { Footer } from "@/components/Footer"
 import { TopBar } from "@/components/TopBar"
 
 export type TeamDepartment =
@@ -258,7 +259,7 @@ export function TeamPage({
   }, [activeDept, members])
 
   return (
-    <div className="min-h-[100svh] w-full bg-neel-deep bg-[url(/textures/retro/indigo-jaal.webp)] bg-[length:240px] text-malai">
+    <div className="flex min-h-[100svh] w-full flex-col bg-neel-deep bg-[url(/textures/retro/indigo-jaal.webp)] bg-[length:240px] text-malai">
       <TopBar
         navLabel="Main"
         register
@@ -269,7 +270,7 @@ export function TeamPage({
         ]}
       />
 
-      <main className="mx-auto w-full max-w-6xl px-5 py-10 sm:px-8 sm:py-14">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-5 py-10 sm:px-8 sm:py-14">
         <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
           <div>
             <h1 className="signpaint text-6xl leading-[1.05] sm:text-7xl">
@@ -372,6 +373,17 @@ export function TeamPage({
           })}
         </section>
       </main>
+
+      <Footer
+        onReturnToGate={onReturnToGate}
+        onOpenEvents={onOpenEvents}
+        onOpenTeam={() => {
+          const reduced = window.matchMedia(
+            "(prefers-reduced-motion: reduce)"
+          ).matches
+          window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" })
+        }}
+      />
     </div>
   )
 }

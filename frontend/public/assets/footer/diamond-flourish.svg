@@ -1,0 +1,16 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="130" height="12" viewBox="0 0 130 12" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Painted diamond flourish" clip-path="url(#clip0_0_30)">
+<g id="Vector">
+<path d="M0 6H42ZM88 6H130Z" fill="black"/>
+<path d="M0 6H42M88 6H130" stroke="#F2B021"/>
+</g>
+<path id="Vector_2" d="M45 6L51 2L57 6L51 10L45 6ZM73 6L79 2L85 6L79 10L73 6Z" fill="#C8321F"/>
+<path id="Vector_3" d="M57 6L65 0L73 6L65 12L57 6Z" fill="#F2B021"/>
+<path id="Vector_4" d="M62 6L65 4L68 6L65 8L62 6Z" fill="#F9E9C0"/>
+</g>
+<defs>
+<clipPath id="clip0_0_30">
+<rect width="130" height="12" fill="white"/>
+</clipPath>
+</defs>
+</svg>
