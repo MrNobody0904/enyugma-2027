@@ -7,6 +7,24 @@ export interface PBRTextureSet {
   roughnessMap: THREE.CanvasTexture
 }
 
+let doorImagePromise: Promise<HTMLImageElement> | null = null
+
+function loadDoorImage(): Promise<HTMLImageElement> {
+  if (!doorImagePromise) {
+    doorImagePromise = new Promise<HTMLImageElement>((resolve, reject) => {
+      const img = new Image()
+      img.crossOrigin = "anonymous"
+      img.onload = () => resolve(img)
+      img.onerror = (err) => {
+        doorImagePromise = null
+        reject(err)
+      }
+      img.src = "/assets/indian-door.jpg"
+    })
+  }
+  return doorImagePromise
+}
+
 /**
  * Crops the exact left or right carved Indian door leaf from `/assets/indian-door.jpg`
  * and derives pixel-aligned bump & roughness maps so real 3D lighting and brass
@@ -50,57 +68,58 @@ export function loadPhotoDoorLeafTextures(side: "left" | "right"): PBRTextureSet
   const roughnessMap = new THREE.CanvasTexture(roughCanvas)
   roughnessMap.anisotropy = 8
 
-  const img = new Image()
-  img.crossOrigin = "anonymous"
-  img.onload = () => {
-    // Verified pixel bounds inside 1024x1536 /assets/indian-door.jpg
-    const sx = side === "left" ? 64 : 520
-    const sy = 128
-    const sw = side === "left" ? 448 : 440
-    const sh = 1352
+  loadDoorImage()
+    .then((img) => {
+      // Verified pixel bounds inside 1024x1536 /assets/indian-door.jpg
+      const sx = side === "left" ? 64 : 520
+      const sy = 128
+      const sw = side === "left" ? 448 : 440
+      const sh = 1352
 
-    ctx.drawImage(img, sx, sy, sw, sh, 0, 0, w, h)
-    const imgData = ctx.getImageData(0, 0, w, h)
-    const bumpData = bCtx.createImageData(w, h)
-    const roughData = rCtx.createImageData(w, h)
+      ctx.drawImage(img, sx, sy, sw, sh, 0, 0, w, h)
+      const imgData = ctx.getImageData(0, 0, w, h)
+      const bumpData = bCtx.createImageData(w, h)
+      const roughData = rCtx.createImageData(w, h)
 
-    for (let i = 0; i < imgData.data.length; i += 4) {
-      const r = imgData.data[i]
-      const g = imgData.data[i + 1]
-      const b = imgData.data[i + 2]
-      const luma = 0.299 * r + 0.587 * g + 0.114 * b
+      for (let i = 0; i < imgData.data.length; i += 4) {
+        const r = imgData.data[i]
+        const g = imgData.data[i + 1]
+        const b = imgData.data[i + 2]
+        const luma = 0.299 * r + 0.587 * g + 0.114 * b
 
-      // Warm brass highlights (high R+G vs B) get raised bump & low roughness (shiny brass)
-      const warmth = Math.max(0, (r + g) * 0.5 - b)
-      const isBrass = warmth > 32 && luma > 105
+        // Warm brass highlights (high R+G vs B) get raised bump & low roughness (shiny brass)
+        const warmth = Math.max(0, (r + g) * 0.5 - b)
+        const isBrass = warmth > 32 && luma > 105
 
-      const bumpVal = Math.max(
-        0,
-        Math.min(255, Math.round(luma * 1.15 + (isBrass ? 55 : 0)))
-      )
-      const roughVal = isBrass
-        ? 48
-        : Math.max(120, Math.min(235, Math.round(220 - luma * 0.45)))
+        const bumpVal = Math.max(
+          0,
+          Math.min(255, Math.round(luma * 1.15 + (isBrass ? 55 : 0)))
+        )
+        const roughVal = isBrass
+          ? 48
+          : Math.max(120, Math.min(235, Math.round(220 - luma * 0.45)))
 
-      bumpData.data[i] = bumpVal
-      bumpData.data[i + 1] = bumpVal
-      bumpData.data[i + 2] = bumpVal
-      bumpData.data[i + 3] = 255
+        bumpData.data[i] = bumpVal
+        bumpData.data[i + 1] = bumpVal
+        bumpData.data[i + 2] = bumpVal
+        bumpData.data[i + 3] = 255
 
-      roughData.data[i] = roughVal
-      roughData.data[i + 1] = roughVal
-      roughData.data[i + 2] = roughVal
-      roughData.data[i + 3] = 255
-    }
+        roughData.data[i] = roughVal
+        roughData.data[i + 1] = roughVal
+        roughData.data[i + 2] = roughVal
+        roughData.data[i + 3] = 255
+      }
 
-    bCtx.putImageData(bumpData, 0, 0)
-    rCtx.putImageData(roughData, 0, 0)
+      bCtx.putImageData(bumpData, 0, 0)
+      rCtx.putImageData(roughData, 0, 0)
 
-    map.needsUpdate = true
-    bumpMap.needsUpdate = true
-    roughnessMap.needsUpdate = true
-  }
-  img.src = "/assets/indian-door.jpg"
+      map.needsUpdate = true
+      bumpMap.needsUpdate = true
+      roughnessMap.needsUpdate = true
+    })
+    .catch(() => {
+      // Keep procedural fallback textures if door photograph fails to load
+    })
 
   return { map, bumpMap, roughnessMap }
 }
